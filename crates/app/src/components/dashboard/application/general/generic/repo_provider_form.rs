@@ -2,15 +2,20 @@
 //! `save-bitbucket-provider.tsx` e `save-gitea-provider.tsx`: os catro formularios
 //! son iguais salvo nomes de campos, procedures e a ligazón ao repositorio.
 //! Cada ficheiro `save_<x>_provider.rs` só escolle o `Provider`.
+//!
+//! Tamén serve para compose (`compose/general/generic/save-<x>-provider-compose.tsx`):
+//! cambian `buildPath` por `composePath` e a mutation (`compose.update` con `sourceType`).
 
-use dokploy_api::routers::{application, bitbucket, gitea, github, gitlab};
+use dokploy_api::routers::{application, bitbucket, compose, gitea, github, gitlab};
 use dokploy_api::schema::application::{Application, GitBranch, GitProviderAccount, GitRepository};
+use dokploy_api::schema::compose::Compose;
 use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
+use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
 use crate::components::dashboard::application::form::{
     self, ComboOption, Combobox, ComboboxEvent, ListInput,
 };
@@ -86,12 +91,126 @@ impl Provider {
         }
     }
 
+    /// Texto do erro nas versións de compose (con maiúscula).
+    fn compose_save_error(self) -> &'static str {
+        match self {
+            Self::Github => "Error saving the Github provider",
+            Self::Gitlab => "Error saving the Gitlab provider",
+            Self::Bitbucket => "Error saving the Bitbucket provider",
+            Self::Gitea => "Error saving the Gitea provider",
+        }
+    }
+
     fn save_error(self) -> &'static str {
         match self {
             Self::Github => "Error saving the github provider",
             Self::Gitlab => "Error saving the gitlab provider",
             Self::Bitbucket => "Error saving the Bitbucket provider",
             Self::Gitea => "Error saving the Gitea provider",
+        }
+    }
+}
+
+/// Servizo dono do formulario: a query que se le e se refresca ao gardar.
+#[derive(Clone)]
+pub enum Owner {
+    /// `application.save<X>Provider`
+    Application(Entity<ApplicationQuery>),
+    /// `compose.update({ ..., sourceType })`
+    Compose(Entity<ComposeQuery>),
+}
+
+impl Owner {
+    pub fn is_compose(&self) -> bool {
+        matches!(self, Self::Compose(_))
+    }
+
+    /// Os valores gardados do provedor (`form.reset(...)`), se xa cargou a query.
+    fn saved(&self, provider: Provider, cx: &App) -> Option<Saved> {
+        match self {
+            Self::Application(q) => q.read(cx).data().map(|a| Saved::from_application(a, provider)),
+            Self::Compose(q) => q.read(cx).data().map(|c| Saved::from_compose(c, provider)),
+        }
+    }
+
+    pub fn refetch(&self, cx: &mut App) {
+        match self {
+            Self::Application(q) => application_query::refetch(q, cx),
+            Self::Compose(q) => compose_query::refetch(q, cx),
+        }
+    }
+}
+
+/// Campos do provedor tal como están gardados no servizo.
+struct Saved {
+    account: Option<String>,
+    owner: Option<String>,
+    repo: Option<String>,
+    branch: Option<String>,
+    /// `buildPath` (application) ou `composePath` (compose).
+    path: String,
+    gitlab_project_id: Option<i64>,
+    gitlab_path_namespace: Option<String>,
+    bitbucket_slug: Option<String>,
+    trigger_type: Option<String>,
+    watch_paths: Vec<String>,
+    enable_submodules: bool,
+}
+
+impl Saved {
+    fn from_application(app: &Application, provider: Provider) -> Self {
+        let (account, owner, repo, branch, path) = match provider {
+            Provider::Github => (&app.github_id, &app.owner, &app.repository, &app.branch, &app.build_path),
+            Provider::Gitlab => (
+                &app.gitlab_id,
+                &app.gitlab_owner,
+                &app.gitlab_repository,
+                &app.gitlab_branch,
+                &app.gitlab_build_path,
+            ),
+            Provider::Bitbucket => (
+                &app.bitbucket_id,
+                &app.bitbucket_owner,
+                &app.bitbucket_repository,
+                &app.bitbucket_branch,
+                &app.bitbucket_build_path,
+            ),
+            Provider::Gitea => (&app.gitea_id, &app.gitea_owner, &app.gitea_repository, &app.gitea_branch, &app.gitea_build_path),
+        };
+        Self {
+            account: account.clone(),
+            owner: owner.clone(),
+            repo: repo.clone(),
+            branch: branch.clone(),
+            path: path.clone().unwrap_or_else(|| "/".into()),
+            gitlab_project_id: app.gitlab_project_id,
+            gitlab_path_namespace: app.gitlab_path_namespace.clone(),
+            bitbucket_slug: app.bitbucket_repository_slug.clone(),
+            trigger_type: app.trigger_type.clone(),
+            watch_paths: app.watch_paths.clone().unwrap_or_default(),
+            enable_submodules: app.enable_submodules.unwrap_or(false),
+        }
+    }
+
+    fn from_compose(c: &Compose, provider: Provider) -> Self {
+        let (account, owner, repo, branch) = match provider {
+            Provider::Github => (&c.github_id, &c.owner, &c.repository, &c.branch),
+            Provider::Gitlab => (&c.gitlab_id, &c.gitlab_owner, &c.gitlab_repository, &c.gitlab_branch),
+            Provider::Bitbucket => (&c.bitbucket_id, &c.bitbucket_owner, &c.bitbucket_repository, &c.bitbucket_branch),
+            Provider::Gitea => (&c.gitea_id, &c.gitea_owner, &c.gitea_repository, &c.gitea_branch),
+        };
+        Self {
+            account: account.clone(),
+            owner: owner.clone(),
+            repo: repo.clone(),
+            branch: branch.clone(),
+            path: c.compose_path.clone().unwrap_or_default(),
+            gitlab_project_id: c.gitlab_project_id,
+            gitlab_path_namespace: c.gitlab_path_namespace.clone(),
+            bitbucket_slug: c.bitbucket_repository_slug.clone(),
+            trigger_type: c.trigger_type.clone(),
+            watch_paths: c.watch_paths.clone().unwrap_or_default(),
+            enable_submodules: c.enable_submodules.unwrap_or(false),
         }
     }
 }
@@ -109,8 +228,9 @@ struct Repo {
 
 pub struct RepoProviderForm {
     provider: Provider,
-    application_id: String,
-    query: Entity<ApplicationQuery>,
+    /// `applicationId` ou `composeId`.
+    service_id: String,
+    owner: Owner,
     accounts: Vec<GitProviderAccount>,
     account: Entity<Select>,
     repo: Repo,
@@ -142,7 +262,30 @@ impl RepoProviderForm {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let query = application_query::get(&application_id, cx);
+        let owner = Owner::Application(application_query::get(&application_id, cx));
+        Self::with_owner(provider, application_id, owner, accounts, window, cx)
+    }
+
+    /// `<Save<X>ProviderCompose composeId>`
+    pub fn new_compose(
+        provider: Provider,
+        compose_id: String,
+        accounts: Vec<GitProviderAccount>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let owner = Owner::Compose(compose_query::get(&compose_id, cx));
+        Self::with_owner(provider, compose_id, owner, accounts, window, cx)
+    }
+
+    fn with_owner(
+        provider: Provider,
+        service_id: String,
+        owner: Owner,
+        accounts: Vec<GitProviderAccount>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let account = cx.new(|_| {
             Select::new("", 960.)
                 .placeholder(provider.account_placeholder())
@@ -150,7 +293,7 @@ impl RepoProviderForm {
         });
         let repo_combo = cx.new(|cx| Combobox::new("Search repository...", "No repositories found.", window, cx));
         let branch_combo = cx.new(|cx| Combobox::new("Search branch...", "No branch found.", window, cx));
-        let build_path = form::input_state("/", window, cx);
+        let build_path = form::input_state(if owner.is_compose() { "docker-compose.yml" } else { "/" }, window, cx);
         let trigger_type = cx.new(|_| {
             Select::new("push", 960.)
                 .placeholder("Select a trigger type")
@@ -160,20 +303,26 @@ impl RepoProviderForm {
             ListInput::new(
                 &format!("{}-watch-paths", provider.key()),
                 "Enter a path to watch (e.g., src/**, dist/*.js)",
-                true,
+                // compose: botón secundario "Add"
+                !owner.is_compose(),
                 window,
                 cx,
             )
         });
+        let on_load = |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            if !this.loaded
+                && let Some(saved) = this.owner.saved(this.provider, cx)
+            {
+                this.loaded = true;
+                this.reset(saved, window, cx);
+            }
+        };
+        let load_sub = match &owner {
+            Owner::Application(q) => cx.observe_in(q, window, move |this, _, window, cx| on_load(this, window, cx)),
+            Owner::Compose(q) => cx.observe_in(q, window, move |this, _, window, cx| on_load(this, window, cx)),
+        };
         let subs = vec![
-            cx.observe_in(&query, window, |this, query, window, cx| {
-                if !this.loaded
-                    && let Some(app) = query.read(cx).data().cloned()
-                {
-                    this.loaded = true;
-                    this.reset(&app, window, cx);
-                }
-            }),
+            load_sub,
             cx.subscribe(&account, |this, _, _: &SelectEvent, cx| {
                 // Cambiar de conta borra repositorio e rama.
                 this.repo = Repo::default();
@@ -210,8 +359,8 @@ impl RepoProviderForm {
         ];
         let mut this = Self {
             provider,
-            application_id,
-            query: query.clone(),
+            service_id,
+            owner: owner.clone(),
             accounts,
             account,
             repo: Repo::default(),
@@ -233,9 +382,9 @@ impl RepoProviderForm {
             loaded: false,
             _subs: subs,
         };
-        if let Some(app) = query.read(cx).data().cloned() {
+        if let Some(saved) = owner.saved(provider, cx) {
             this.loaded = true;
-            this.reset(&app, window, cx);
+            this.reset(saved, window, cx);
         } else {
             this.sync(cx);
         }
@@ -254,27 +403,9 @@ impl RepoProviderForm {
         }
     }
 
-    /// `form.reset(...)` cos datos da aplicación.
-    fn reset(&mut self, app: &Application, window: &mut Window, cx: &mut Context<Self>) {
-        let (account, owner, repo, branch, build_path) = match self.provider {
-            Provider::Github => (&app.github_id, &app.owner, &app.repository, &app.branch, &app.build_path),
-            Provider::Gitlab => (
-                &app.gitlab_id,
-                &app.gitlab_owner,
-                &app.gitlab_repository,
-                &app.gitlab_branch,
-                &app.gitlab_build_path,
-            ),
-            Provider::Bitbucket => (
-                &app.bitbucket_id,
-                &app.bitbucket_owner,
-                &app.bitbucket_repository,
-                &app.bitbucket_branch,
-                &app.bitbucket_build_path,
-            ),
-            Provider::Gitea => (&app.gitea_id, &app.gitea_owner, &app.gitea_repository, &app.gitea_branch, &app.gitea_build_path),
-        };
-        let account = account.clone().unwrap_or_default();
+    /// `form.reset(...)` cos datos do servizo.
+    fn reset(&mut self, saved: Saved, window: &mut Window, cx: &mut Context<Self>) {
+        let account = saved.account.unwrap_or_default();
         self.account.update(cx, |s, cx| {
             // `Select` só emite `Change` ao escoller: aquí poñemos o valor directamente.
             *s = Select::new(account.clone(), 960.)
@@ -283,27 +414,26 @@ impl RepoProviderForm {
             cx.notify();
         });
         self.repo = Repo {
-            owner: owner.clone().unwrap_or_default(),
-            repo: repo.clone().unwrap_or_default(),
-            id: app.gitlab_project_id.filter(|_| self.provider == Provider::Gitlab),
+            owner: saved.owner.unwrap_or_default(),
+            repo: saved.repo.unwrap_or_default(),
+            id: saved.gitlab_project_id.filter(|_| self.provider == Provider::Gitlab),
             extra: match self.provider {
-                Provider::Gitlab => app.gitlab_path_namespace.clone().unwrap_or_default(),
-                Provider::Bitbucket => app.bitbucket_repository_slug.clone().unwrap_or_default(),
+                Provider::Gitlab => saved.gitlab_path_namespace.unwrap_or_default(),
+                Provider::Bitbucket => saved.bitbucket_slug.unwrap_or_default(),
                 _ => String::new(),
             },
         };
-        self.branch = branch.clone().unwrap_or_default();
-        form::set_input(&self.build_path, build_path.clone().unwrap_or_else(|| "/".into()), window, cx);
-        let trigger = app.trigger_type.clone().unwrap_or_else(|| "push".into());
+        self.branch = saved.branch.unwrap_or_default();
+        form::set_input(&self.build_path, saved.path, window, cx);
+        let trigger = saved.trigger_type.unwrap_or_else(|| "push".into());
         self.trigger_type.update(cx, |s, cx| {
             *s = Select::new(trigger, 960.)
                 .placeholder("Select a trigger type")
                 .options([("push", "On Push"), ("tag", "On Tag")]);
             cx.notify();
         });
-        let paths = app.watch_paths.clone().unwrap_or_default();
-        self.watch_paths.update(cx, |w, cx| w.set_items(paths, cx));
-        self.enable_submodules = app.enable_submodules.unwrap_or(false);
+        self.watch_paths.update(cx, |w, cx| w.set_items(saved.watch_paths, cx));
+        self.enable_submodules = saved.enable_submodules;
         self.load_repositories(cx);
         self.load_branches(cx);
         self.sync(cx);
@@ -503,7 +633,13 @@ impl RepoProviderForm {
         let build_path = form::input_value(&self.build_path, cx);
         let mut errors = Vec::new();
         if build_path.is_empty() {
-            errors.push(("buildPath", "Path is required".to_string()));
+            // compose: `composePath: z.string().min(1)` (mensaxe por defecto de zod).
+            let message = if self.owner.is_compose() {
+                "Too small: expected string to have >=1 characters"
+            } else {
+                "Path is required"
+            };
+            errors.push(("buildPath", message.to_string()));
         }
         if self.repo.owner.is_empty() || self.repo.repo.is_empty() {
             errors.push(("repository", "Repository is required".to_string()));
@@ -528,7 +664,37 @@ impl RepoProviderForm {
             return;
         }
         let watch_paths: Vec<String> = self.watch_paths.read(cx).items().to_vec();
-        let (repo, branch, id) = (self.repo.clone(), self.branch.clone(), self.application_id.clone());
+        let (repo, branch, id) = (self.repo.clone(), self.branch.clone(), self.service_id.clone());
+        if self.owner.is_compose() {
+            let mut input: Value = match self.provider {
+                Provider::Github => json!({
+                    "branch": branch, "repository": repo.repo, "owner": repo.owner, "githubId": account,
+                    "triggerType": self.trigger_type.read(cx).value().to_string(),
+                }),
+                Provider::Gitlab => json!({
+                    "gitlabBranch": branch, "gitlabRepository": repo.repo, "gitlabOwner": repo.owner,
+                    "gitlabId": account, "gitlabProjectId": repo.id, "gitlabPathNamespace": repo.extra,
+                }),
+                Provider::Bitbucket => json!({
+                    "bitbucketBranch": branch, "bitbucketRepository": repo.repo,
+                    "bitbucketRepositorySlug": if repo.extra.is_empty() { repo.repo.clone() } else { repo.extra.clone() },
+                    "bitbucketOwner": repo.owner, "bitbucketId": account,
+                }),
+                Provider::Gitea => json!({
+                    "giteaBranch": branch, "giteaRepository": repo.repo, "giteaOwner": repo.owner, "giteaId": account,
+                }),
+            };
+            if let Some(map) = input.as_object_mut() {
+                map.insert("composeId".into(), id.into());
+                map.insert("composePath".into(), build_path.into());
+                map.insert("sourceType".into(), self.provider.key().into());
+                map.insert("watchPaths".into(), watch_paths.into());
+                map.insert("enableSubmodules".into(), self.enable_submodules.into());
+            }
+            let request = api::call(cx, move |c| async move { compose::update(&c, &input).await });
+            self.finish_submit(request, self.provider.compose_save_error(), cx);
+            return;
+        }
         let input: Value = match self.provider {
             Provider::Github => json!({
                 "branch": branch, "repository": repo.repo, "applicationId": id, "owner": repo.owner,
@@ -554,11 +720,20 @@ impl RepoProviderForm {
                 "watchPaths": watch_paths, "enableSubmodules": self.enable_submodules,
             }),
         };
-        self.saving = true;
-        cx.notify();
         let procedure = self.provider.procedure();
         let request = api::call(cx, move |c| async move { application::save_provider(&c, procedure, &input).await });
-        let error = self.provider.save_error();
+        self.finish_submit(request, self.provider.save_error(), cx);
+    }
+
+    /// Envía a mutation e amosa o toast; ao gardar refresca a query do servizo.
+    fn finish_submit(
+        &mut self,
+        request: impl std::future::Future<Output = anyhow::Result<()>> + 'static,
+        error: &'static str,
+        cx: &mut Context<Self>,
+    ) {
+        self.saving = true;
+        cx.notify();
         cx.spawn(async move |this, cx| {
             let result = request.await;
             this.update(cx, |this, cx| {
@@ -566,7 +741,7 @@ impl RepoProviderForm {
                 match result {
                     Ok(()) => {
                         sonner::success("Service Provider Saved", None, cx);
-                        application_query::refetch(&this.query, cx);
+                        this.owner.refetch(cx);
                     }
                     Err(_) => {
                         sonner::error(error, cx);
@@ -652,7 +827,12 @@ impl Render for RepoProviderForm {
                             .when_some(self.error("branch"), |el, e| el.child(form::message(e))),
                     )
                     .child(
-                        form::text_field("Build Path", &self.build_path, self.error("buildPath").as_deref()).flex_1(),
+                        form::text_field(
+                            if self.owner.is_compose() { "Compose Path" } else { "Build Path" },
+                            &self.build_path,
+                            self.error("buildPath").as_deref(),
+                        )
+                        .flex_1(),
                     ),
             )
             .when(provider == Provider::Github, |el| {

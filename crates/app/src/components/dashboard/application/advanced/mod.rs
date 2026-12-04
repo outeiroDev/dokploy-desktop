@@ -111,7 +111,7 @@ pub struct AdvancedTab {
 }
 
 impl AdvancedTab {
-    fn new(kind: ServiceKind, id: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(route: &Route, kind: ServiceKind, id: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let service = ServiceData::new(kind, id.clone(), cx);
         let mut cards: Vec<AnyView> = Vec::new();
         match kind {
@@ -140,8 +140,16 @@ impl AdvancedTab {
                 );
             }
             ServiceKind::Compose => {
+                // Orde de `services/compose/$composeId.tsx`.
+                use crate::components::dashboard::compose::advanced::{add_command, add_isolation, fresh_volumes};
+                use crate::components::dashboard::networks::assign_compose_networks::AssignComposeNetworks;
+                cards.push(cx.new(|cx| add_command::AddCommandCompose::new(id.clone(), window, cx)).into());
                 cards.push(cx.new(|cx| volumes::show_volumes::ShowVolumes::new(service.clone(), cx)).into());
                 cards.push(cx.new(|cx| import::show_import::ShowImport::new(service.clone(), window, cx)).into());
+                cards.push(cx.new(|cx| AssignComposeNetworks::new(id.clone(), window, cx)).into());
+                cards.push(cx.new(|cx| add_isolation::IsolatedDeploymentTab::new(id.clone(), cx)).into());
+                let route = route.clone();
+                cards.push(cx.new(|cx| fresh_volumes::FreshVolumes::new(route, id.clone(), cx)).into());
             }
             _ => {}
         }
@@ -153,25 +161,12 @@ impl Render for AdvancedTab {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut children: Vec<AnyElement> = self.cards.iter().map(|c| c.clone().into_any_element()).collect();
         // Compoñentes que Dokploy pon nesta pestana pero viven noutras carpetas.
-        match self.kind {
-            ServiceKind::Application => {
-                // `<AssignNetworks>` vai despois de `<ShowVolumes>`.
-                children.insert(
-                    6,
-                    pending_card("Networks", &["dashboard/networks/assign-networks.tsx"], cx),
-                );
-            }
-            ServiceKind::Compose => {
-                children.insert(0, pending_card("Run Command", &["dashboard/compose/advanced/add-command.tsx"], cx));
-                children.push(pending_card("Networks", &["dashboard/networks/assign-networks.tsx"], cx));
-                children.push(pending_card(
-                    "Isolated Deployment",
-                    &["dashboard/compose/advanced/add-isolation.tsx"],
-                    cx,
-                ));
-                children.push(pending_card("Fresh Volumes", &["dashboard/compose/advanced/fresh-volumes.tsx"], cx));
-            }
-            _ => {}
+        if self.kind == ServiceKind::Application {
+            // `<AssignNetworks>` vai despois de `<ShowVolumes>`.
+            children.insert(
+                6,
+                pending_card("Networks", &["dashboard/networks/assign-networks.tsx"], cx),
+            );
         }
         div().flex().flex_col().gap_4().pt_2p5().w_full().children(children)
     }
@@ -184,5 +179,5 @@ pub fn tab(route: &Route, window: &mut Window, cx: &mut App) -> AnyView {
         unreachable!("a pestana Advanced só se monta en rutas de servizo")
     };
     let (kind, id) = (*kind, service_id.clone());
-    cx.new(|cx| AdvancedTab::new(kind, id, window, cx)).into()
+    cx.new(|cx| AdvancedTab::new(route, kind, id, window, cx)).into()
 }

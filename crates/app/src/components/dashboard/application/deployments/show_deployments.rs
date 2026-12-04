@@ -909,6 +909,11 @@ impl ShowDeployments {
         .detach();
     }
 
+    /// `"application"`, `"compose"`...
+    pub fn kind(&self) -> &'static str {
+        self.kind
+    }
+
     pub fn id(&self) -> &str {
         &self.id
     }

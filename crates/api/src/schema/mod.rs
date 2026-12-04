@@ -3,6 +3,7 @@
 
 pub mod access_log;
 pub mod backups;
+pub mod compose;
 pub mod compose_template;
 pub mod database;
 pub mod deployment;

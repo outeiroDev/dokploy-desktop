@@ -7,6 +7,7 @@ use gpui_kit::*;
 
 use super::show_deployments::ShowDeployments;
 use crate::components::dashboard::application::application_query;
+use crate::components::dashboard::compose::compose_query;
 use crate::components::shared::dialog_action;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::color;
@@ -15,6 +16,7 @@ use crate::globals::color;
 pub fn button(entity: &Entity<ShowDeployments>, cx: &App) -> Stateful<Div> {
     let weak = entity.downgrade();
     let id = entity.read(cx).id().to_string();
+    let compose = entity.read(cx).kind() == "compose";
     div()
         .id("refresh-token")
         .cursor_pointer()
@@ -28,10 +30,15 @@ pub fn button(entity: &Entity<ShowDeployments>, cx: &App) -> Stateful<Div> {
                 "This action cannot be undone. This will change the refresh token and other tokens will be invalidated.",
                 move |window, cx| {
                     let id = id.clone();
-                    // `utils.application.one.invalidate` (compose: a súa páxina refresca soa).
+                    // `utils.application.one.invalidate` / `refetch()` do compose.
                     let on_done: crate::utils::Callback = Rc::new(move |_, cx| {
-                        let query = application_query::get(&id, cx);
-                        application_query::refetch(&query, cx);
+                        if compose {
+                            let query = compose_query::get(&id, cx);
+                            compose_query::refetch(&query, cx);
+                        } else {
+                            let query = application_query::get(&id, cx);
+                            application_query::refetch(&query, cx);
+                        }
                     });
                     weak.update(cx, |this, cx| this.refresh(on_done, window, cx)).ok();
                 },

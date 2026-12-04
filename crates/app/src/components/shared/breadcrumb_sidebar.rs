@@ -33,6 +33,7 @@ impl Entry {
         }
     }
 
+    #[allow(dead_code)] // usábao `ServiceTabs`; as páxinas de servizo xa usan `AdvanceBreadcrumb`
     pub fn page(name: impl Into<SharedString>) -> Self {
         Self {
             name: name.into(),

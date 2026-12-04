@@ -147,3 +147,44 @@ pub async fn get_containers_by_app_name_match_core(
         .query_with("docker.getContainersByAppNameMatch", &AppNameInput { app_name, server_id })
         .await
 }
+
+// --- Accións de contedor da pestana "Containers" do compose ---
+
+pub async fn start_container(client: &Client, container_id: &str, server_id: Option<&str>) -> Result<()> {
+    container_action(client, "docker.startContainer", container_id, server_id).await
+}
+
+pub async fn stop_container(client: &Client, container_id: &str, server_id: Option<&str>) -> Result<()> {
+    container_action(client, "docker.stopContainer", container_id, server_id).await
+}
+
+pub async fn kill_container(client: &Client, container_id: &str, server_id: Option<&str>) -> Result<()> {
+    container_action(client, "docker.killContainer", container_id, server_id).await
+}
+
+/// `docker.getContainersByAppNameMatch` co `appType` (o compose distingue `stack`):
+/// contedores con `node`, como os de `getServiceContainersByAppName`.
+pub async fn get_compose_containers(
+    client: &Client,
+    app_name: &str,
+    app_type: &str,
+    server_id: Option<&str>,
+) -> Result<Vec<crate::schema::application::AppContainer>> {
+    client
+        .query_with(
+            "docker.getContainersByAppNameMatch",
+            &AppNameMatchInput { app_name, app_type: Some(app_type), server_id },
+        )
+        .await
+}
+
+/// `docker.getStackContainersByAppName` (modo "Swarm" dos logs dun stack).
+pub async fn get_stack_containers_by_app_name(
+    client: &Client,
+    app_name: &str,
+    server_id: Option<&str>,
+) -> Result<Vec<crate::schema::application::AppContainer>> {
+    client
+        .query_with("docker.getStackContainersByAppName", &AppNameInput { app_name, server_id })
+        .await
+}

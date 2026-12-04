@@ -11,10 +11,11 @@ pub mod show_deployments_modal;
 use gpui_kit::*;
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
+use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
 use crate::router::Route;
 
 /// Monta a pestana para o servizo da ruta (`Route::Service { kind, service_id, .. }`).
-/// Para application colle `serverId` e `refreshToken` de `application.one`.
+/// Para application e compose colle `serverId` e `refreshToken` de `<tipo>.one`.
 pub fn tab(route: &Route, _: &mut Window, cx: &mut App) -> AnyView {
     let Route::Service { kind, service_id, .. } = route else {
         unreachable!("pestana de servizo")
@@ -26,6 +27,8 @@ pub fn tab(route: &Route, _: &mut Window, cx: &mut App) -> AnyView {
 
 struct DeploymentsTab {
     query: Option<Entity<ApplicationQuery>>,
+    /// compose: `serverId` e `refreshToken` de `compose.one`.
+    compose: Option<Entity<ComposeQuery>>,
     view: Option<Entity<show_deployments::ShowDeployments>>,
     id: String,
     kind: &'static str,
@@ -36,6 +39,7 @@ impl DeploymentsTab {
     fn new(id: String, kind: &'static str, cx: &mut Context<Self>) -> Self {
         let mut this = Self {
             query: None,
+            compose: None,
             view: None,
             id,
             kind,
@@ -46,6 +50,11 @@ impl DeploymentsTab {
             this._sub = Some(cx.observe(&query, |this, _, cx| this.sync(cx)));
             this.query = Some(query);
             this.sync(cx);
+        } else if kind == "compose" {
+            let query = compose_query::get(&this.id, cx);
+            this._sub = Some(cx.observe(&query, |this, _, cx| this.sync(cx)));
+            this.compose = Some(query);
+            this.sync(cx);
         } else {
             let (id, kind) = (this.id.clone(), this.kind);
             this.view = Some(cx.new(|cx| show_deployments::ShowDeployments::new(id, kind, None, None, cx)));
@@ -55,15 +64,20 @@ impl DeploymentsTab {
 
     /// Crea a vista cando chegan os datos e mantén o `refreshToken` ao día.
     fn sync(&mut self, cx: &mut Context<Self>) {
-        let Some(app) = self.query.as_ref().and_then(|q| q.read(cx).data().cloned()) else {
+        let data = match (&self.query, &self.compose) {
+            (Some(q), _) => q.read(cx).data().map(|a| (a.server_id.clone(), a.refresh_token.clone())),
+            (_, Some(q)) => q.read(cx).data().map(|c| (c.server_id.clone(), c.refresh_token.clone())),
+            _ => None,
+        };
+        let Some((server_id, refresh_token)) = data else {
             return;
         };
         match &self.view {
-            Some(view) => view.update(cx, |v, cx| v.set_refresh_token(app.refresh_token.clone(), cx)),
+            Some(view) => view.update(cx, |v, cx| v.set_refresh_token(refresh_token, cx)),
             None => {
                 let (id, kind) = (self.id.clone(), self.kind);
                 self.view = Some(cx.new(|cx| {
-                    show_deployments::ShowDeployments::new(id, kind, app.server_id.clone(), app.refresh_token.clone(), cx)
+                    show_deployments::ShowDeployments::new(id, kind, server_id, refresh_token, cx)
                 }));
                 cx.notify();
             }

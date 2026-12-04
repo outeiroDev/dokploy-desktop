@@ -241,3 +241,60 @@ pub async fn deploy_template(client: &Client, input: &DeployTemplate) -> Result<
         .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
         .unwrap_or_default())
 }
+
+// --- Páxina do compose (`services/compose/$composeId.tsx`) ---
+
+/// `compose.one`
+pub async fn one(client: &Client, compose_id: &str) -> Result<crate::schema::compose::Compose> {
+    client.query_with("compose.one", &ById { compose_id }).await
+}
+
+/// `compose.one` como JSON enteiro (para compoñentes compartidos con application).
+pub async fn one_value(client: &Client, compose_id: &str) -> Result<Value> {
+    client.query_with("compose.one", &ById { compose_id }).await
+}
+
+/// `compose.update({ composeId, ...fields })`: `input` xa leva o `composeId`.
+pub async fn update(client: &Client, input: &Value) -> Result<()> {
+    client.mutate::<_, Value>("compose.update", input).await.map(drop)
+}
+
+/// `compose.deploy({ composeId, freshVolumes: true })` ("Deploy with Fresh Volumes").
+pub async fn deploy_fresh_volumes(client: &Client, compose_id: &str) -> Result<()> {
+    client
+        .mutate::<_, Value>(
+            "compose.deploy",
+            &serde_json::json!({ "composeId": compose_id, "freshVolumes": true }),
+        )
+        .await
+        .map(drop)
+}
+
+pub async fn disconnect_git_provider(client: &Client, compose_id: &str) -> Result<()> {
+    mutate(client, "compose.disconnectGitProvider", compose_id).await
+}
+
+/// `compose.getConvertedCompose`: o YAML cos dominios engadidos.
+pub async fn get_converted_compose(client: &Client, compose_id: &str) -> Result<String> {
+    client.query_with("compose.getConvertedCompose", &ById { compose_id }).await
+}
+
+/// `compose.fetchSourceType`: clona o repositorio e devolve o `sourceType`.
+pub async fn fetch_source_type(client: &Client, compose_id: &str) -> Result<()> {
+    mutate(client, "compose.fetchSourceType", compose_id).await
+}
+
+/// `compose.getDefaultCommand`: `docker compose ...` que usa Dokploy ao despregar.
+pub async fn get_default_command(client: &Client, compose_id: &str) -> Result<String> {
+    client.query_with("compose.getDefaultCommand", &ById { compose_id }).await
+}
+
+/// `compose.isolatedDeployment({ composeId, suffix })`: previsualiza o compose illado.
+pub async fn isolated_deployment(client: &Client, compose_id: &str, suffix: &str) -> Result<String> {
+    client
+        .mutate(
+            "compose.isolatedDeployment",
+            &serde_json::json!({ "composeId": compose_id, "suffix": suffix }),
+        )
+        .await
+}
