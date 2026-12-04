@@ -63,5 +63,5 @@ pub async fn restore_volume_backup_with_logs(
     if let Some(server_id) = server_id {
         input["serverId"] = server_id.into();
     }
-    crate::wss::drawer_logs::subscribe(client, "volumeBackups.restoreVolumeBackupWithLogs", input, tx).await
+    crate::wss::drawer_logs::subscribe(client, "volumeBackups.restoreVolumeBackupWithLogs", &input, tx).await
 }

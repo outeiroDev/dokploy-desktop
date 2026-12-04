@@ -2,6 +2,7 @@
 
 pub mod application;
 pub mod compose;
+pub mod database;
 pub mod libsql;
 pub mod mariadb;
 pub mod mongo;

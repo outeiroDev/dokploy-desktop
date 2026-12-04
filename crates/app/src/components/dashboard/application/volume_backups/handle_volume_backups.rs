@@ -170,7 +170,7 @@ impl HandleVolumeBackups {
         }
 
         // `api.destination.all`
-        let request = api::call(cx, |c| async move { destination::all(&c).await });
+        let request = api::call(cx, |c| async move { destination::all_volume(&c).await });
         cx.spawn_in(window, async move |this, cx| {
             let list = request.await.unwrap_or_default();
             this.update_in(cx, |this, window, cx| {

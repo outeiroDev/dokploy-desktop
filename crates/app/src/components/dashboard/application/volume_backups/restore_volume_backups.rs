@@ -122,7 +122,7 @@ impl RestoreVolumeBackups {
         ];
 
         // `api.destination.all`
-        let request = api::call(cx, |c| async move { destination::all(&c).await });
+        let request = api::call(cx, |c| async move { destination::all_volume(&c).await });
         cx.spawn_in(window, async move |this, cx| {
             let list = request.await.unwrap_or_default();
             this.update_in(cx, |this, window, cx| {
@@ -364,7 +364,7 @@ impl FilePicker {
         self.loading = true;
         cx.notify();
         let request = api::call(cx, move |c| async move {
-            backup::list_backup_files(&c, &destination_id, &search, server_id.as_deref()).await
+            backup::list_volume_backup_files(&c, &destination_id, &search, server_id.as_deref()).await
         });
         self._debounce = Some(cx.spawn(async move |this, cx| {
             let result = request.await;
