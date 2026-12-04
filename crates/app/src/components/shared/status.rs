@@ -5,6 +5,7 @@ use gpui_kit::component::tag::Tag;
 use gpui_kit::component::Sizable as _;
 use gpui_kit::*;
 
+#[allow(dead_code)] // a páxina de ambiente xa usa `status_tooltip`
 pub fn status_tag(status: Status) -> Tag {
     let (tag, label) = match status {
         Status::Done => (Tag::success(), "done"),

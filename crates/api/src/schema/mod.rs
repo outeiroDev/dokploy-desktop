@@ -9,6 +9,7 @@ pub mod deployment;
 pub mod destination;
 pub mod domain;
 pub mod docker;
+pub mod environment;
 pub mod high_availability;
 pub mod monitoring;
 pub mod mount;

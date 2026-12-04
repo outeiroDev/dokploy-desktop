@@ -3,7 +3,7 @@
 //! Filtro por texto (debounce 500 ms, Ctrl/Cmd+K para enfocalo), filtro por etiquetas,
 //! orde (gardados coma en `localStorage`), grella `repeat(auto-fill, minmax(300px, 1fr))`
 //! e o menú de accións de cada proxecto (entorno, actualizar, borrar).
-//! Pendente: `ImportProject` / `ExportProject`.
+//! `ImportProject` (cabeceira) e `ExportProject` (menú) só para owner/admin (`canTransfer`).
 
 use std::rc::Rc;
 use std::time::Duration;
@@ -18,6 +18,7 @@ use gpui_kit::component::{IndexPath, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
+use crate::components::dashboard::project::export_import::{export_project, import_project};
 use crate::components::dashboard::projects::{handle_project, project_environment};
 use crate::components::layouts::side;
 use crate::components::shared::alert_block::yellow_warning;
@@ -252,6 +253,7 @@ impl ShowProjects {
         let session = session::session(cx).read(cx);
         let can_delete = session.permissions.can("project", "delete");
         let can_read_env = session.permissions.can("projectEnvVars", "read");
+        let can_transfer = can_transfer(session);
         let env = p.default_environment();
         let has_no_environments = env.is_none();
         let target = env.map(|e| Route::Environment {
@@ -279,6 +281,7 @@ impl ShowProjects {
                     let (s1, s2, s3) = (on_saved.clone(), on_saved.clone(), on_saved.clone());
                     let tags = tags.clone();
                     let to_delete = project.clone();
+                    let to_export = project.clone();
                     menu.min_w(px(200.))
                         .label("Actions")
                         .when(can_read_env, |m| {
@@ -295,6 +298,11 @@ impl ShowProjects {
                                 handle_project::open(Some(id2.clone()), tags.clone(), s2.clone(), window, cx)
                             },
                         ))
+                        .when(can_transfer, |m| {
+                            m.item(PopupMenuItem::new("Export project").icon(icon(Lucide::Download)).on_click(
+                                move |_, window, cx| export_project::open(&to_export, window, cx),
+                            ))
+                        })
                         .when(can_delete, |m| {
                             m.item(PopupMenuItem::new("Delete").icon(icon(Lucide::Trash)).on_click(
                                 move |_, window, cx| Self::confirm_delete(&to_delete, s3.clone(), window, cx),
@@ -382,6 +390,11 @@ impl ShowProjects {
     }
 }
 
+/// `canTransfer = auth?.role === "owner" || auth?.role === "admin"`
+fn can_transfer(session: &session::Session) -> bool {
+    session.auth.as_ref().is_some_and(|m| m.role == "owner" || m.role == "admin")
+}
+
 /// `project.remove` + toasts + refresco.
 fn delete_project(project_id: String, on_saved: handle_project::OnSaved, window: &mut Window, cx: &mut App) {
     let request = api::call(cx, move |c| async move { project::remove(&c, &project_id).await });
@@ -404,6 +417,7 @@ impl Render for ShowProjects {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let session = session::session(cx).read(cx);
         let can_create = session.permissions.can("project", "create");
+        let can_transfer = can_transfer(session);
         let selected_tags = self.tag_filter.read(cx).selected(cx);
         let projects = self.filtered(&selected_tags);
 
@@ -444,7 +458,9 @@ impl Render for ShowProjects {
             .when(can_create, |el| {
                 let tags = self.tags.clone();
                 let on_saved = Self::on_saved(cx);
+                let on_imported = Self::on_saved(cx);
                 el.child(
+                    div().flex().gap_2().when(can_transfer, |el| el.child(import_project::button(on_imported))).child(
                     Button::new("create-project")
                         .variant(Variant::Default)
                         .on_click(move |_, window, cx| {
@@ -452,6 +468,7 @@ impl Render for ShowProjects {
                         })
                         .child(icon(Lucide::Plus))
                         .child("Create Project"),
+                    ),
                 )
             });
 

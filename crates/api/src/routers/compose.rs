@@ -84,3 +84,160 @@ pub async fn import(
         .await?;
     Ok(result.unwrap_or_default())
 }
+
+/// `apiCreateCompose`
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateCompose {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    pub environment_id: String,
+    pub compose_type: String,
+    pub app_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_id: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatedCompose {
+    pub compose_id: String,
+}
+
+pub async fn create(client: &Client, input: &CreateCompose) -> Result<CreatedCompose> {
+    client.mutate("compose.create", input).await
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewTemplate {
+    pub app_name: String,
+    pub base64: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_id: Option<String>,
+}
+
+/// Resultado de `compose.previewTemplate`: o compose e o que se vai crear.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct TemplateInfo {
+    #[serde(default)]
+    pub compose: String,
+    pub template: TemplateDetails,
+}
+
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct TemplateDetails {
+    #[serde(default)]
+    pub domains: Vec<TemplateDomain>,
+    #[serde(default)]
+    pub envs: Vec<String>,
+    #[serde(default)]
+    pub mounts: Vec<TemplateMount>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemplateDomain {
+    pub service_name: String,
+    #[serde(default)]
+    pub port: Value,
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub host: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemplateMount {
+    pub file_path: String,
+    #[serde(default)]
+    pub content: String,
+}
+
+pub async fn preview_template(client: &Client, input: &PreviewTemplate) -> Result<TemplateInfo> {
+    client.mutate("compose.previewTemplate", input).await
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ImportInput<'a> {
+    compose_id: &'a str,
+    base64: &'a str,
+}
+
+/// `compose.import`: devolve os dominios que o rol non permitiu crear.
+pub async fn import_template(client: &Client, compose_id: &str, base64: &str) -> Result<Vec<String>> {
+    let value: Value = client
+        .mutate("compose.import", &ImportInput { compose_id, base64 })
+        .await?;
+    Ok(value
+        .get("skippedDomains")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
+        .unwrap_or_default())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BaseUrl<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    base_url: Option<&'a str>,
+}
+
+/// Template do catálogo (`meta.json` de templates.dokploy.com ou da `baseUrl`).
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct TemplateMetadata {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub version: String,
+    #[serde(default)]
+    pub logo: String,
+    #[serde(default)]
+    pub links: TemplateLinks,
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct TemplateLinks {
+    #[serde(default)]
+    pub github: Option<String>,
+    #[serde(default)]
+    pub website: Option<String>,
+    #[serde(default)]
+    pub docs: Option<String>,
+}
+
+pub async fn templates(client: &Client, base_url: Option<&str>) -> Result<Vec<TemplateMetadata>> {
+    client.query_with("compose.templates", &BaseUrl { base_url }).await
+}
+
+pub async fn get_tags(client: &Client, base_url: Option<&str>) -> Result<Vec<String>> {
+    client.query_with("compose.getTags", &BaseUrl { base_url }).await
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeployTemplate {
+    pub environment_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_id: Option<String>,
+    pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base_url: Option<String>,
+}
+
+/// `compose.deployTemplate`: devolve os dominios que o rol non permitiu crear.
+pub async fn deploy_template(client: &Client, input: &DeployTemplate) -> Result<Vec<String>> {
+    let value: Value = client.mutate("compose.deployTemplate", input).await?;
+    Ok(value
+        .get("skippedDomains")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
+        .unwrap_or_default())
+}

@@ -1,5 +1,6 @@
 //! ≈ `apps/dokploy/src/components/shared`
 
+pub mod advance_breadcrumb;
 pub mod alert_block;
 pub mod breadcrumb_sidebar;
 pub mod date_tooltip;

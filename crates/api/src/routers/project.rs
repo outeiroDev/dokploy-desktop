@@ -78,3 +78,38 @@ pub async fn remove(client: &Client, project_id: &str) -> Result<()> {
         .await
         .map(drop)
 }
+
+/// Servizo seleccionado para `project.duplicate` (`type` = router do servizo).
+#[derive(Serialize)]
+pub struct DuplicateService {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+}
+
+/// Input de `project.duplicate`.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateProject {
+    pub source_environment_id: String,
+    pub name: String,
+    pub description: String,
+    pub include_services: bool,
+    pub selected_services: Vec<DuplicateService>,
+    pub duplicate_in_same_project: bool,
+}
+
+/// Proxecto (ou ambiente) destino da copia.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicatedProject {
+    #[serde(default)]
+    pub project_id: Option<String>,
+    #[serde(default)]
+    pub environment_id: Option<String>,
+}
+
+pub async fn duplicate(client: &Client, input: &DuplicateProject) -> Result<DuplicatedProject> {
+    let value: Value = client.mutate("project.duplicate", input).await?;
+    Ok(serde_json::from_value(value).unwrap_or_default())
+}

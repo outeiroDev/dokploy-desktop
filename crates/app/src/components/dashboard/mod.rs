@@ -16,6 +16,7 @@ pub mod mysql;
 pub mod networks;
 pub mod overview;
 pub mod postgres;
+pub mod project;
 pub mod projects;
 pub mod redis;
 pub mod requests;
