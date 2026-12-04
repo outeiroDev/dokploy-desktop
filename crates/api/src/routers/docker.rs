@@ -1,0 +1,92 @@
+//! `apps/dokploy/server/api/routers/docker.ts`
+
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::schema::docker::{Container, DockerEvents, ServerHealth};
+use crate::{Client, Result};
+
+/// Input común `{ serverId?: string }` dos routers de Docker
+/// (sen `serverId` = o servidor de Dokploy).
+#[derive(Serialize, Default, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerInput<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_id: Option<&'a str>,
+}
+
+impl<'a> ServerInput<'a> {
+    pub fn new(server_id: Option<&'a str>) -> Self {
+        Self { server_id }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ContainerInput<'a> {
+    container_id: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    server_id: Option<&'a str>,
+}
+
+pub async fn get_containers(client: &Client, server_id: Option<&str>) -> Result<Vec<Container>> {
+    client.query_with("docker.getContainers", &ServerInput::new(server_id)).await
+}
+
+pub async fn get_config(client: &Client, container_id: &str, server_id: Option<&str>) -> Result<Value> {
+    client
+        .query_with("docker.getConfig", &ContainerInput { container_id, server_id })
+        .await
+}
+
+pub async fn remove_container(client: &Client, container_id: &str, server_id: Option<&str>) -> Result<()> {
+    container_action(client, "docker.removeContainer", container_id, server_id).await
+}
+
+pub async fn restart_container(client: &Client, container_id: &str, server_id: Option<&str>) -> Result<()> {
+    container_action(client, "docker.restartContainer", container_id, server_id).await
+}
+
+async fn container_action(
+    client: &Client,
+    procedure: &str,
+    container_id: &str,
+    server_id: Option<&str>,
+) -> Result<()> {
+    client
+        .mutate::<_, Value>(procedure, &ContainerInput { container_id, server_id })
+        .await
+        .map(drop)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EventsInput<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    server_id: Option<&'a str>,
+    minutes: u32,
+}
+
+pub async fn get_events(client: &Client, server_id: Option<&str>, minutes: u32) -> Result<DockerEvents> {
+    client
+        .query_with("docker.getEvents", &EventsInput { server_id, minutes })
+        .await
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HealthInput<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    server_id: Option<&'a str>,
+    since_hours: u32,
+}
+
+pub async fn get_server_health(
+    client: &Client,
+    server_id: Option<&str>,
+    since_hours: u32,
+) -> Result<ServerHealth> {
+    client
+        .query_with("docker.getServerHealth", &HealthInput { server_id, since_hours })
+        .await
+}
