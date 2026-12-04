@@ -37,3 +37,10 @@ async fn mutate(client: &Client, procedure: &str, compose_id: &str) -> Result<()
         .await
         .map(drop)
 }
+
+/// `compose.loadServices`: nomes dos servizos do compose. `kind`: `"cache"` ou `"fetch"`.
+pub async fn load_services(client: &Client, compose_id: &str, kind: &str) -> Result<Vec<String>> {
+    client
+        .query_with("compose.loadServices", &[("composeId", compose_id), ("type", kind)])
+        .await
+}

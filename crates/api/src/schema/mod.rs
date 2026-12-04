@@ -2,7 +2,10 @@
 //! Só modelamos os campos que usa a UI; o resto ignórase ao deserializar.
 
 pub mod access_log;
+pub mod backups;
+pub mod database;
 pub mod deployment;
+pub mod destination;
 pub mod docker;
 pub mod monitoring;
 pub mod organization;
@@ -16,6 +19,7 @@ pub mod settings;
 pub mod tag;
 pub mod user;
 
+pub use database::Database;
 pub use deployment::Deployment;
 pub use organization::Organization;
 pub use project::{Environment, Project};

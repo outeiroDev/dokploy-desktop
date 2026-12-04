@@ -2,26 +2,36 @@
 //! Engade aquí os routers a medida que a UI os precise.
 
 pub mod application;
+pub mod backup;
 pub mod cluster;
 pub mod compose;
 pub mod deployment;
+pub mod destination;
 pub mod docker;
 pub mod docker_disk_usage;
 pub mod docker_image;
 pub mod docker_volume;
 pub mod domain;
+pub mod libsql;
+pub mod mariadb;
+pub mod mongo;
+pub mod mysql;
 pub mod network;
 pub mod organization;
 pub mod overview;
+pub mod postgres;
 pub mod project;
 pub mod proprietary;
+pub mod redis;
 pub mod registry;
 pub mod sandbox;
 pub mod schedule;
+pub mod sensitive_action;
 pub mod server;
 pub mod settings;
 pub mod swarm;
 pub mod tag;
+pub mod transfer;
 pub mod user;
 
 use serde_json::{Map, Value};
