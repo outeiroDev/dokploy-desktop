@@ -106,3 +106,8 @@ pub async fn update_traefik_file(
         .await
         .map(drop)
 }
+
+/// `settings.getIp`: IP do servidor de Dokploy (baleira en cloud).
+pub async fn get_ip(client: &Client) -> Result<String> {
+    client.query("settings.getIp").await
+}

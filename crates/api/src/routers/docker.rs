@@ -90,3 +90,28 @@ pub async fn get_server_health(
         .query_with("docker.getServerHealth", &HealthInput { server_id, since_hours })
         .await
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppNameMatchInput<'a> {
+    app_name: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    app_type: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    server_id: Option<&'a str>,
+}
+
+/// `docker.getContainersByAppNameMatch`: contedores dun compose/stack.
+pub async fn get_containers_by_app_name_match(
+    client: &Client,
+    app_name: &str,
+    app_type: Option<&str>,
+    server_id: Option<&str>,
+) -> Result<Vec<crate::schema::docker::AppContainer>> {
+    client
+        .query_with(
+            "docker.getContainersByAppNameMatch",
+            &AppNameMatchInput { app_name, app_type, server_id },
+        )
+        .await
+}

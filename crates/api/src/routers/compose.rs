@@ -37,3 +37,24 @@ async fn mutate(client: &Client, procedure: &str, compose_id: &str) -> Result<()
         .await
         .map(drop)
 }
+
+/// `compose.loadServices({ composeId, type })`: `type` = `"cache"` ou `"fetch"`.
+pub async fn load_services(client: &Client, compose_id: &str, kind: &str) -> Result<Vec<String>> {
+    client
+        .query_with("compose.loadServices", &[("composeId", compose_id), ("type", kind)])
+        .await
+}
+
+/// `compose.loadMountsByService`: volumes do contedor dun servizo do compose.
+pub async fn load_mounts_by_service(
+    client: &Client,
+    compose_id: &str,
+    service_name: &str,
+) -> Result<Vec<crate::schema::volume_backup::NamedMount>> {
+    client
+        .query_with(
+            "compose.loadMountsByService",
+            &[("composeId", compose_id), ("serviceName", service_name)],
+        )
+        .await
+}

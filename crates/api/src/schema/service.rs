@@ -105,3 +105,28 @@ impl From<Option<&str>> for Status {
         }
     }
 }
+
+/// Campos comúns de `<router>.one` que usan as pestanas de servizo
+/// (dominios, volume backups, monitorización).
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ServiceOne {
+    pub app_name: String,
+    pub server_id: Option<String>,
+    pub server: Option<ServiceServer>,
+    /// Só compose: `"docker-compose" | "stack"`.
+    pub compose_type: Option<String>,
+    /// Só application: listas de acceso SSO.
+    pub sso_allowed_emails: Option<Vec<String>>,
+    pub sso_allowed_groups: Option<Vec<String>>,
+    pub sso_allowed_email_domains: Option<Vec<String>>,
+}
+
+/// `server` dentro de `<router>.one`.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ServiceServer {
+    pub ip_address: String,
+    /// `metricsConfig.server.{port, token}`
+    pub metrics_config: serde_json::Value,
+}

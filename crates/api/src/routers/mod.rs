@@ -2,14 +2,17 @@
 //! Engade aquí os routers a medida que a UI os precise.
 
 pub mod application;
+pub mod backup;
 pub mod cluster;
 pub mod compose;
 pub mod deployment;
+pub mod destination;
 pub mod docker;
 pub mod docker_disk_usage;
 pub mod docker_image;
 pub mod docker_volume;
 pub mod domain;
+pub mod mounts;
 pub mod network;
 pub mod organization;
 pub mod overview;
@@ -23,10 +26,12 @@ pub mod settings;
 pub mod swarm;
 pub mod tag;
 pub mod user;
+pub mod volume_backups;
 
 use serde_json::{Map, Value};
 
 use crate::schema::ServiceKind;
+use crate::schema::service::ServiceOne;
 use crate::{Client, Result};
 
 /// `<router>.deploy` para calquera tipo de servizo. Dokploy encola o despregue e responde ao momento.
@@ -47,4 +52,12 @@ pub async fn stop(client: &Client, kind: ServiceKind, id: &str) -> Result<()> {
         .mutate::<_, Value>(&format!("{}.stop", kind.router()), &input)
         .await
         .map(drop)
+}
+
+/// `<router>.one` para calquera tipo de servizo: só os campos comúns que usan as pestanas
+/// (`appName`, `serverId`, `server`...).
+pub async fn one(client: &Client, kind: ServiceKind, id: &str) -> Result<ServiceOne> {
+    client
+        .query_with(&format!("{}.one", kind.router()), &[(kind.id_field(), id)])
+        .await
 }

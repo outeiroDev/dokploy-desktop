@@ -58,3 +58,52 @@ pub struct DockerDiskUsage {
     #[serde(default)]
     pub size_bytes: f64,
 }
+
+/// Un punto de `user.getContainerMetrics` (servizo de monitorización de pago,
+/// `apps/monitoring`): `ContainerMetric` de `show-paid-container-monitoring.tsx`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct ContainerMetric {
+    pub timestamp: String,
+    #[serde(rename = "CPU")]
+    pub cpu: f64,
+    #[serde(rename = "Memory")]
+    pub memory: ContainerMemory,
+    #[serde(rename = "Network")]
+    pub network: ContainerNetwork,
+    #[serde(rename = "BlockIO")]
+    pub block_io: ContainerBlockIo,
+    #[serde(rename = "ID")]
+    pub id: String,
+    #[serde(rename = "Name")]
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ContainerMemory {
+    pub percentage: f64,
+    pub used: f64,
+    pub total: f64,
+    pub unit: String,
+    pub used_unit: String,
+    pub total_unit: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ContainerNetwork {
+    pub input: f64,
+    pub output: f64,
+    pub input_unit: String,
+    pub output_unit: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ContainerBlockIo {
+    pub read: f64,
+    pub write: f64,
+    pub read_unit: String,
+    pub write_unit: String,
+}

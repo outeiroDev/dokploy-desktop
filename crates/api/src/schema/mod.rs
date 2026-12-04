@@ -3,6 +3,7 @@
 
 pub mod access_log;
 pub mod deployment;
+pub mod domain;
 pub mod docker;
 pub mod monitoring;
 pub mod organization;
@@ -15,6 +16,7 @@ pub mod service;
 pub mod settings;
 pub mod tag;
 pub mod user;
+pub mod volume_backup;
 
 pub use deployment::Deployment;
 pub use organization::Organization;

@@ -33,3 +33,12 @@ pub async fn listen_socket(
         .websocket(&format!("/listen-deployment?logPath={log_path}{server}"))
         .await
 }
+
+/// `deployment.allByType({ id, type })` (`type`: "volumeBackup", "schedule", "backup"...).
+pub async fn all_by_type(
+    client: &Client,
+    id: &str,
+    kind: &str,
+) -> Result<Vec<crate::schema::schedule::ScheduleDeployment>> {
+    client.query_with("deployment.allByType", &[("id", id), ("type", kind)]).await
+}

@@ -1,8 +1,6 @@
 //! ≈ `components/dashboard/application/schedules/handle-schedules.tsx`: diálogo para
 //! crear ou editar un schedule.
-//!
-//! Pendente: o selector de servizo dos schedules de compose (`compose.loadServices`),
-//! que só aparece nas páxinas de compose, non no `/dashboard/schedules`.
+//! Nos schedules de compose leva ademais o selector de servizo (`compose.loadServices`).
 
 use std::collections::HashMap;
 
@@ -19,6 +17,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::timezones::{TIMEZONES, timezone_label};
+use crate::components::dashboard::application::domains::compose_services::ComposeServices;
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::compat_sst::select::SelectOption as Opt;
@@ -60,6 +59,8 @@ pub struct HandleSchedules {
     command: Entity<InputState>,
     script: Entity<EditorState>,
     enabled: bool,
+    /// Só en compose: `serviceName`.
+    services: Option<Entity<ComposeServices>>,
     errors: HashMap<&'static str, &'static str>,
     pending: bool,
     on_saved: OnSaved,
@@ -150,7 +151,10 @@ impl HandleSchedules {
         let shells = vec![Opt::new("Bash", "bash"), Opt::new("Sh", "sh")];
         let shell = cx.new(|cx| SelectState::new(shells, Some(IndexPath::default().row(0)), window, cx));
 
-        let subscriptions = vec![
+        let services = (target.schedule_type == ScheduleType::Compose)
+            .then(|| cx.new(|cx| ComposeServices::new(target.id.clone(), false, window, cx)));
+
+        let mut subscriptions = vec![
             // Escoller unha predefinida enche a expresión (Custom a baleira).
             cx.subscribe_in(&preset, window, |this, _, event: &SelectEvent<Vec<Opt>>, window, cx| {
                 if let SelectEvent::Confirm(Some(value)) = event {
@@ -181,6 +185,9 @@ impl HandleSchedules {
                 },
             ),
         ];
+        if let Some(services) = &services {
+            subscriptions.push(cx.observe(services, |_, _, cx| cx.notify()));
+        }
 
         if let Some(id) = schedule_id.clone() {
             let request = api::call(cx, move |c| async move { schedule::one(&c, &id).await });
@@ -205,6 +212,7 @@ impl HandleSchedules {
             command,
             script,
             enabled: true,
+            services,
             errors: HashMap::new(),
             pending: false,
             on_saved,
@@ -228,6 +236,9 @@ impl HandleSchedules {
             self.timezone_value = Some(tz);
         }
         self.enabled = s.enabled;
+        if let (Some(services), Some(name)) = (&self.services, s.service_name.clone()) {
+            services.update(cx, |sel, cx| sel.set_value(name, window, cx));
+        }
         cx.notify();
     }
 
@@ -241,8 +252,12 @@ impl HandleSchedules {
         );
         let script = self.script.read(cx).value().to_string();
         let host = self.target.schedule_type.is_host();
+        let service_name = self.services.as_ref().map(|s| s.read(cx).value().to_string()).unwrap_or_default();
 
         self.errors.clear();
+        if self.services.is_some() && service_name.is_empty() {
+            self.errors.insert("serviceName", "Service name is required");
+        }
         if name.trim().is_empty() {
             self.errors.insert("name", "Name is required");
         }
@@ -269,7 +284,7 @@ impl HandleSchedules {
             shell_type: self.shell.read(cx).selected_value().cloned().unwrap_or_else(|| "bash".into()),
             command,
             enabled: self.enabled,
-            service_name: String::new(),
+            service_name,
             schedule_type: schedule_type.as_str().into(),
             script,
             timezone: self.timezone_value.clone(),
@@ -358,6 +373,19 @@ impl Render for HandleSchedules {
             .flex_col()
             .gap_6()
             .pr_1()
+            .when_some(self.services.clone(), |el, services| {
+                el.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .w_full()
+                        .child(services)
+                        .when_some(self.errors.get("serviceName"), |el, e| {
+                            el.child(div().text_sm().text_color(color::destructive()).child(*e))
+                        }),
+                )
+            })
             .child(self.field(
                 "name",
                 "Task Name",

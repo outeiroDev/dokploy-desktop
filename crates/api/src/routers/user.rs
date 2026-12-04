@@ -21,3 +21,19 @@ pub async fn get_invitations(client: &Client) -> Result<Vec<Value>> {
 pub async fn get_metrics_token(client: &Client) -> Result<Value> {
     client.query("user.getMetricsToken").await
 }
+
+/// `user.getContainerMetrics`: métricas do servizo de monitorización (de pago).
+pub async fn get_container_metrics(
+    client: &Client,
+    url: &str,
+    token: &str,
+    app_name: &str,
+    data_points: &str,
+) -> Result<Vec<crate::schema::monitoring::ContainerMetric>> {
+    client
+        .query_with(
+            "user.getContainerMetrics",
+            &[("url", url), ("token", token), ("appName", app_name), ("dataPoints", data_points)],
+        )
+        .await
+}

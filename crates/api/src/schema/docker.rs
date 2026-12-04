@@ -371,3 +371,13 @@ mod tests {
         assert_eq!(ev.events[0].actor.as_ref().unwrap().attributes["name"], "db");
     }
 }
+
+/// `docker.getContainersByAppNameMatch` / `getContainersByAppLabel`: `{ containerId, name, state, status }`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AppContainer {
+    pub container_id: String,
+    pub name: String,
+    pub state: String,
+    pub status: String,
+}

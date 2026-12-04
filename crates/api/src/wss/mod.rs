@@ -2,6 +2,7 @@
 //! Autentícanse coa mesma cabeceira `x-api-key` (`validateRequest` acéptaa).
 
 pub mod docker_stats;
+pub mod drawer_logs;
 
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;

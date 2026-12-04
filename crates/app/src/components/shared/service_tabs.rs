@@ -23,6 +23,8 @@ pub struct ServiceTabs {
     route: Route,
     tabs: &'static [ServiceTab],
     selected: usize,
+    /// Pestanas xa portadas, montadas a primeira vez que se abren.
+    views: std::collections::HashMap<usize, AnyView>,
 }
 
 impl ServiceTabs {
@@ -36,13 +38,45 @@ impl ServiceTabs {
             route,
             tabs,
             selected,
+            views: Default::default(),
         })
         .into()
     }
 }
 
+/// `tab(...)` das pestanas xa portadas (por `value`); o resto mostra de onde portalas.
+fn ported(value: &str) -> Option<fn(&Route, &mut Window, &mut App) -> AnyView> {
+    use crate::components::dashboard::{application, monitoring};
+    match value {
+        "domains" => Some(application::domains::tab),
+        "schedules" => Some(application::schedules::tab),
+        // compose usa `volumeBackups` como `value`.
+        "volume-backups" | "volumeBackups" => Some(application::volume_backups::tab),
+        "monitoring" => Some(monitoring::tab),
+        _ => None,
+    }
+}
+
 impl ServiceTabs {
-    fn body(&mut self, cx: &mut Context<Self>) -> Div {
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let tab = &self.tabs[self.selected];
+        let Some(build) = ported(tab.value) else {
+            return div()
+                .v_flex()
+                .gap_2()
+                .child(div().font_semibold().child(tab.title))
+                .child(pending_from(tab.port_from, cx))
+                .into_any_element();
+        };
+        let route = self.route.clone();
+        self.views
+            .entry(self.selected)
+            .or_insert_with(|| build(&route, window, cx))
+            .clone()
+            .into_any_element()
+    }
+
+    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let Route::Service { service_id, .. } = &self.route else {
             unreachable!("ServiceTabs só se usa en rutas de servizo")
         };
@@ -89,19 +123,12 @@ impl ServiceTabs {
                         })),
                 ),
             )
-            .child(
-                div()
-                    .v_flex()
-                    .gap_2()
-                    .p_6()
-                    .child(div().font_semibold().child(tab.title))
-                    .child(pending_from(tab.port_from, cx)),
-            )
+            .child(div().p_6().child(self.content(window, cx)))
     }
 }
 
 impl Render for ServiceTabs {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Provisional: Dokploy usa `AdvanceBreadcrumb`.
         let list = vec![Entry::link("Projects", Route::Projects), Entry::page(self.route.title())];
         div()
@@ -109,6 +136,6 @@ impl Render for ServiceTabs {
             .flex_col()
             .w_full()
             .child(BreadcrumbSidebar::new(list))
-            .child(self.body(cx))
+            .child(self.body(window, cx))
     }
 }
