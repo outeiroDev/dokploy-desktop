@@ -21,6 +21,16 @@ const TABS: &[ServiceTab] = &[
     ServiceTab { value: "advanced", title: "Advanced", port_from: &["dashboard/application/advanced"] },
 ];
 
+/// Pestanas xa portadas (provisional ata que se porte a páxina do servizo).
+fn content(route: &Route, value: &str, window: &mut Window, cx: &mut App) -> Option<AnyView> {
+    use crate::components::dashboard::application::{advanced, patches};
+    match value {
+        "advanced" => Some(advanced::tab(route, window, cx)),
+        "patches" => Some(patches::tab(route, window, cx)),
+        _ => None,
+    }
+}
+
 pub fn page(route: Route, _: &mut Window, cx: &mut App) -> AnyView {
-    ServiceTabs::view(route, TABS, cx)
+    ServiceTabs::view_with(route, TABS, Some(content), cx)
 }

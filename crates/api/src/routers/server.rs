@@ -16,3 +16,8 @@ pub async fn with_ssh_key(client: &Client) -> Result<Vec<crate::schema::docker::
 pub async fn with_ssh_key_options(client: &Client) -> Result<Vec<crate::schema::ServerOption>> {
     client.query("server.withSSHKey").await
 }
+
+/// `server.buildServers`: servidores de tipo `build` activos.
+pub async fn build_servers(client: &Client) -> Result<Vec<crate::schema::ServerOption>> {
+    client.query("server.buildServers").await
+}

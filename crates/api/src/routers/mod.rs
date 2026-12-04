@@ -10,14 +10,19 @@ pub mod docker_disk_usage;
 pub mod docker_image;
 pub mod docker_volume;
 pub mod domain;
+pub mod mounts;
 pub mod network;
 pub mod organization;
 pub mod overview;
+pub mod patch;
+pub mod port;
 pub mod project;
 pub mod proprietary;
+pub mod redirects;
 pub mod registry;
 pub mod sandbox;
 pub mod schedule;
+pub mod security;
 pub mod server;
 pub mod settings;
 pub mod swarm;
@@ -45,6 +50,23 @@ pub async fn stop(client: &Client, kind: ServiceKind, id: &str) -> Result<()> {
     input.insert(kind.id_field().into(), id.into());
     client
         .mutate::<_, Value>(&format!("{}.stop", kind.router()), &input)
+        .await
+        .map(drop)
+}
+
+/// `<router>.one` para calquera tipo de servizo, como JSON (cada pestana le os campos que usa).
+pub async fn one(client: &Client, kind: ServiceKind, id: &str) -> Result<Value> {
+    client
+        .query_with(&format!("{}.one", kind.router()), &[(kind.id_field(), id)])
+        .await
+}
+
+/// `<router>.update` para calquera tipo de servizo: `fields` son os campos a cambiar.
+pub async fn update(client: &Client, kind: ServiceKind, id: &str, fields: Map<String, Value>) -> Result<()> {
+    let mut input = fields;
+    input.insert(kind.id_field().into(), id.into());
+    client
+        .mutate::<_, Value>(&format!("{}.update", kind.router()), &input)
         .await
         .map(drop)
 }
