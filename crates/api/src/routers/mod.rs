@@ -16,11 +16,15 @@ pub mod mounts;
 pub mod network;
 pub mod organization;
 pub mod overview;
+pub mod patch;
+pub mod port;
 pub mod project;
 pub mod proprietary;
+pub mod redirects;
 pub mod registry;
 pub mod sandbox;
 pub mod schedule;
+pub mod security;
 pub mod server;
 pub mod settings;
 pub mod swarm;
@@ -60,4 +64,21 @@ pub async fn one(client: &Client, kind: ServiceKind, id: &str) -> Result<Service
     client
         .query_with(&format!("{}.one", kind.router()), &[(kind.id_field(), id)])
         .await
+}
+
+/// O mesmo que `one`, pero como JSON enteiro (Advanced le campos distintos segundo o tipo).
+pub async fn one_value(client: &Client, kind: ServiceKind, id: &str) -> Result<Value> {
+    client
+        .query_with(&format!("{}.one", kind.router()), &[(kind.id_field(), id)])
+        .await
+}
+
+/// `<router>.update` para calquera tipo de servizo: `fields` son os campos a cambiar.
+pub async fn update(client: &Client, kind: ServiceKind, id: &str, fields: Map<String, Value>) -> Result<()> {
+    let mut input = fields;
+    input.insert(kind.id_field().into(), id.into());
+    client
+        .mutate::<_, Value>(&format!("{}.update", kind.router()), &input)
+        .await
+        .map(drop)
 }

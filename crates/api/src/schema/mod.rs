@@ -2,15 +2,22 @@
 //! Só modelamos os campos que usa a UI; o resto ignórase ao deserializar.
 
 pub mod access_log;
+pub mod compose_template;
 pub mod deployment;
 pub mod domain;
 pub mod docker;
+pub mod high_availability;
 pub mod monitoring;
+pub mod mount;
 pub mod organization;
 pub mod overview;
+pub mod patch;
+pub mod port;
 pub mod project;
+pub mod redirects;
 pub mod sandbox;
 pub mod schedule;
+pub mod security;
 pub mod server;
 pub mod service;
 pub mod settings;

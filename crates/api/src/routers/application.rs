@@ -57,3 +57,70 @@ pub async fn read_app_monitoring(
         .query_with("application.readAppMonitoring", &MonitoringInput { app_name, service_id })
         .await
 }
+
+/// `application.readTraefikConfig`: o YAML dinámico de Traefik da aplicación (`null` se non hai).
+pub async fn read_traefik_config(client: &Client, application_id: &str) -> Result<Option<String>> {
+    client
+        .query_with("application.readTraefikConfig", &ById { application_id })
+        .await
+}
+
+pub async fn update_traefik_config(client: &Client, application_id: &str, traefik_config: &str) -> Result<()> {
+    client
+        .mutate::<_, Value>(
+            "application.updateTraefikConfig",
+            &serde_json::json!({ "applicationId": application_id, "traefikConfig": traefik_config }),
+        )
+        .await
+        .map(drop)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HighAvailabilityInput<'a> {
+    application_id: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    workers_only: Option<bool>,
+}
+
+/// `application.highAvailabilityStatus` (`workers_only`: borrador sen gardar do interruptor).
+pub async fn high_availability_status(
+    client: &Client,
+    application_id: &str,
+    workers_only: Option<bool>,
+) -> Result<crate::schema::high_availability::HighAvailabilityStatus> {
+    client
+        .query_with(
+            "application.highAvailabilityStatus",
+            &HighAvailabilityInput { application_id, workers_only },
+        )
+        .await
+}
+
+pub async fn high_availability_replicas(
+    client: &Client,
+    application_id: &str,
+) -> Result<crate::schema::high_availability::HighAvailabilityReplicas> {
+    client
+        .query_with("application.highAvailabilityReplicas", &ById { application_id })
+        .await
+}
+
+pub async fn set_high_availability(
+    client: &Client,
+    application_id: &str,
+    enabled: bool,
+    workers_only: bool,
+) -> Result<()> {
+    client
+        .mutate::<_, Value>(
+            "application.setHighAvailability",
+            &serde_json::json!({ "applicationId": application_id, "enabled": enabled, "workersOnly": workers_only }),
+        )
+        .await
+        .map(drop)
+}
+
+pub async fn rebalance_high_availability(client: &Client, application_id: &str) -> Result<()> {
+    mutate(client, "application.rebalanceHighAvailability", application_id).await
+}

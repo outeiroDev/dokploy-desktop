@@ -58,3 +58,29 @@ pub async fn load_mounts_by_service(
         )
         .await
 }
+
+/// `compose.processTemplate`: previsualiza un template en base64 sen aplicalo.
+pub async fn process_template(
+    client: &Client,
+    compose_id: &str,
+    base64: &str,
+) -> Result<crate::schema::compose_template::ProcessedTemplate> {
+    client
+        .mutate(
+            "compose.processTemplate",
+            &serde_json::json!({ "composeId": compose_id, "base64": base64 }),
+        )
+        .await
+}
+
+/// `compose.import`: substitúe compose, variables, mounts e dominios polos do template.
+pub async fn import(
+    client: &Client,
+    compose_id: &str,
+    base64: &str,
+) -> Result<crate::schema::compose_template::ImportResult> {
+    let result: Option<crate::schema::compose_template::ImportResult> = client
+        .mutate("compose.import", &serde_json::json!({ "composeId": compose_id, "base64": base64 }))
+        .await?;
+    Ok(result.unwrap_or_default())
+}

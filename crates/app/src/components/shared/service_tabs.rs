@@ -53,6 +53,8 @@ fn ported(value: &str) -> Option<fn(&Route, &mut Window, &mut App) -> AnyView> {
         // compose usa `volumeBackups` como `value`.
         "volume-backups" | "volumeBackups" => Some(application::volume_backups::tab),
         "monitoring" => Some(monitoring::tab),
+        "advanced" => Some(application::advanced::tab),
+        "patches" => Some(application::patches::tab),
         _ => None,
     }
 }
