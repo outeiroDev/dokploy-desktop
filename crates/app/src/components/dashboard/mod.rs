@@ -10,6 +10,7 @@ pub mod home;
 pub mod monitoring;
 pub mod networks;
 pub mod overview;
+pub mod project;
 pub mod projects;
 pub mod requests;
 pub mod sandbox;

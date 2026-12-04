@@ -57,3 +57,19 @@ pub async fn read_app_monitoring(
         .query_with("application.readAppMonitoring", &MonitoringInput { app_name, service_id })
         .await
 }
+
+/// `apiCreateApplication`
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateApplication {
+    pub name: String,
+    pub app_name: String,
+    pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_id: Option<String>,
+    pub environment_id: String,
+}
+
+pub async fn create(client: &Client, input: &CreateApplication) -> Result<()> {
+    client.mutate::<_, Value>("application.create", input).await.map(drop)
+}

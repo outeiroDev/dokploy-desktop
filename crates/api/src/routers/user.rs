@@ -21,3 +21,23 @@ pub async fn get_invitations(client: &Client) -> Result<Vec<Value>> {
 pub async fn get_metrics_token(client: &Client) -> Result<Value> {
     client.query("user.getMetricsToken").await
 }
+
+/// `user.getBookmarkedTemplates`: ids dos templates marcados.
+pub async fn get_bookmarked_templates(client: &Client) -> Result<Vec<String>> {
+    let value: Value = client.query("user.getBookmarkedTemplates").await?;
+    Ok(serde_json::from_value(value).unwrap_or_default())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TemplateId<'a> {
+    template_id: &'a str,
+}
+
+/// `user.toggleTemplateBookmark`: devolve se queda marcado.
+pub async fn toggle_template_bookmark(client: &Client, template_id: &str) -> Result<bool> {
+    let value: Value = client
+        .mutate("user.toggleTemplateBookmark", &TemplateId { template_id })
+        .await?;
+    Ok(value.get("isBookmarked").and_then(Value::as_bool).unwrap_or(false))
+}

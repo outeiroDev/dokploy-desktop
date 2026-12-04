@@ -41,6 +41,7 @@ impl Entry {
         }
     }
 
+    #[allow(dead_code)] // a páxina de ambiente xa usa `AdvanceBreadcrumb`
     pub fn dropdown(name: impl Into<SharedString>, items: Vec<(SharedString, Route)>) -> Self {
         Self {
             name: name.into(),
