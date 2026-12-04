@@ -18,6 +18,8 @@ pub mod show_external_credentials;
 pub mod show_general;
 pub mod show_internal_credentials;
 pub mod transfer_service;
+/// Variante de app-core (logs con `LogList`); unificar con `transfer_service`.
+pub mod transfer_service_core;
 pub mod update_database;
 pub mod update_database_password;
 

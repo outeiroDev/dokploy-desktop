@@ -125,3 +125,27 @@ pub struct ServicePath {
     #[serde(default)]
     pub href: Option<String>,
 }
+
+/// Fila de `deployment.allByType` (despregues dun servizo, do máis novo ao máis vello).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ServiceDeployment {
+    pub deployment_id: String,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub status: Option<String>,
+    pub log_path: Option<String>,
+    pub pid: Option<String>,
+    pub created_at: Option<DateTime<Utc>>,
+    pub started_at: Option<DateTime<Utc>>,
+    pub finished_at: Option<DateTime<Utc>>,
+    pub error_message: Option<String>,
+    pub build_server_id: Option<String>,
+    pub rollback: Option<RollbackRef>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RollbackRef {
+    pub rollback_id: String,
+}

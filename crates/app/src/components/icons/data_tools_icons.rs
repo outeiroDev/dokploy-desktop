@@ -26,3 +26,27 @@ pub fn db_engine_icon(engine: &str, size: Pixels) -> Option<Img> {
         .get(engine)
         .map(|image| img(image.clone()).size(size).flex_shrink_0().object_fit(ObjectFit::Contain))
 }
+
+static GIT_ICONS: LazyLock<HashMap<&'static str, Arc<Image>>> = LazyLock::new(|| {
+    let svg = |bytes: &[u8]| image_from_bytes(bytes.to_vec()).expect("svg");
+    HashMap::from([
+        ("gitlab", svg(include_bytes!("../../../assets/git-icons/gitlab.svg"))),
+        ("bitbucket", svg(include_bytes!("../../../assets/git-icons/bitbucket.svg"))),
+        ("gitea", svg(include_bytes!("../../../assets/git-icons/gitea.svg"))),
+        ("docker", svg(include_bytes!("../../../assets/git-icons/docker.svg"))),
+        ("git", svg(include_bytes!("../../../assets/git-icons/git.svg"))),
+    ])
+});
+
+/// `GitlabIcon`, `BitbucketIcon`, `GiteaIcon`, `DockerIcon`, `GitIcon` (logos a cor).
+/// `GithubIcon` é monocromo (`fill="currentColor"`): ver `github_icon`.
+pub fn git_icon(provider: &str, size: Pixels) -> Option<Img> {
+    GIT_ICONS
+        .get(provider)
+        .map(|image| img(image.clone()).size(size).flex_shrink_0().object_fit(ObjectFit::Contain))
+}
+
+/// `GithubIcon`: colle a cor do texto, coma unha icona de Lucide.
+pub fn github_icon() -> gpui_kit::component::Icon {
+    crate::components::ui::icon::icon_path("icons/git-github.svg")
+}

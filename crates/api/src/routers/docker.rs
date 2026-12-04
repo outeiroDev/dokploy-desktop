@@ -115,3 +115,35 @@ pub async fn get_containers_by_app_name_match(
         )
         .await
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppNameInput<'a> {
+    app_name: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    server_id: Option<&'a str>,
+}
+
+/// `docker.getServiceContainersByAppName` (modo "Swarm": tarefas do servizo).
+pub async fn get_service_containers_by_app_name(
+    client: &Client,
+    app_name: &str,
+    server_id: Option<&str>,
+) -> Result<Vec<crate::schema::application::AppContainer>> {
+    client
+        .query_with("docker.getServiceContainersByAppName", &AppNameInput { app_name, server_id })
+        .await
+}
+
+// --- Variantes de app-core (outra forma de resposta) ---
+
+/// `docker.getContainersByAppNameMatch` (modo "Native").
+pub async fn get_containers_by_app_name_match_core(
+    client: &Client,
+    app_name: &str,
+    server_id: Option<&str>,
+) -> Result<Vec<crate::schema::application::AppContainer>> {
+    client
+        .query_with("docker.getContainersByAppNameMatch", &AppNameInput { app_name, server_id })
+        .await
+}

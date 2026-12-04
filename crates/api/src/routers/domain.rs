@@ -81,3 +81,35 @@ pub async fn validate_domain(client: &Client, domain: &str, server_id: Option<&s
     }
     client.mutate("domain.validateDomain", &input).await
 }
+
+// --- Variantes de app-core (outra forma de resposta) ---
+
+/// `domain.one`
+pub async fn one_core(client: &Client, domain_id: &str) -> Result<crate::schema::application::Domain> {
+    client.query_with("domain.one", &ById { domain_id }).await
+}
+
+/// `domain.create`
+pub async fn create_core(client: &Client, input: &serde_json::Value) -> Result<()> {
+    client.mutate::<_, serde_json::Value>("domain.create", input).await.map(drop)
+}
+
+/// `domain.update`
+pub async fn update_core(client: &Client, input: &serde_json::Value) -> Result<()> {
+    client.mutate::<_, serde_json::Value>("domain.update", input).await.map(drop)
+}
+
+/// `domain.generateDomain`: un host `*.sslip.io` para `app_name`.
+pub async fn generate_domain_core(client: &Client, app_name: &str, server_id: Option<&str>) -> Result<String> {
+    client
+        .mutate(
+            "domain.generateDomain",
+            &serde_json::json!({ "appName": app_name, "serverId": server_id.unwrap_or_default() }),
+        )
+        .await
+}
+
+/// `domain.restriction` (só pola ruta tRPC).
+pub async fn restriction_core(client: &Client) -> Result<Option<crate::schema::application::DomainRestriction>> {
+    client.trpc_query("domain.restriction", &serde_json::Value::Null).await
+}

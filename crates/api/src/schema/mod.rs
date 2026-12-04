@@ -40,3 +40,5 @@ pub use server::ServerOption;
 pub use settings::{HomeStats, ServerTime, TreeItem, UpdateData, WebServerSettings};
 pub use tag::{ProjectTag, Tag};
 pub use user::{Member, Permissions, User};
+
+pub mod application;

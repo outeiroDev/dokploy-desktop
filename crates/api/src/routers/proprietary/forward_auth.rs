@@ -46,3 +46,14 @@ pub async fn set_allowlist(
     });
     client.mutate::<_, Value>("forwardAuth.setAllowlist", &input).await.map(drop)
 }
+
+/// `forwardAuth.setPreviewEnabled` (só pola ruta tRPC).
+pub async fn set_preview_enabled(client: &Client, application_id: &str, enabled: bool) -> Result<()> {
+    client
+        .trpc_mutate::<_, Value>(
+            "forwardAuth.setPreviewEnabled",
+            &json!({ "applicationId": application_id, "enabled": enabled }),
+        )
+        .await
+        .map(drop)
+}

@@ -4,6 +4,7 @@ pub mod disk_usage;
 pub mod events;
 pub mod health;
 pub mod images;
+pub mod logs;
 pub mod show;
 pub mod volumes;
 

@@ -1,6 +1,7 @@
 //! Clientes dos WebSockets de `apps/dokploy/server/wss/`.
 //! Autentícanse coa mesma cabeceira `x-api-key` (`validateRequest` acéptaa).
 
+pub mod docker_container_logs;
 pub mod docker_stats;
 pub mod drawer_logs;
 

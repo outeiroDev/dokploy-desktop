@@ -23,7 +23,7 @@ use crate::components::dashboard::{
     database, libsql, mariadb, mongo, mysql, postgres, redis, shared,
 };
 use crate::components::icons::data_tools_icons::db_engine_icon;
-use crate::components::shared::breadcrumb_sidebar::{BreadcrumbSidebar, Entry};
+use crate::components::shared::advance_breadcrumb::{self, AdvanceBreadcrumb};
 use crate::components::shared::placeholder::pending_from;
 use crate::components::shared::status_tooltip::status_tooltip;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
@@ -39,6 +39,8 @@ pub fn page(route: Route, window: &mut Window, cx: &mut App) -> AnyView {
 
 pub struct DatabasePage {
     route: Route,
+    /// `AdvanceBreadcrumb`: proxecto / ambiente / servizo con selectores.
+    breadcrumb: Entity<AdvanceBreadcrumb>,
     kind: ServiceKind,
     id: String,
     project_id: String,
@@ -54,6 +56,7 @@ pub struct DatabasePage {
 
 impl DatabasePage {
     fn new(route: Route, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let breadcrumb = advance_breadcrumb::view(&route, window, cx);
         let Route::Service {
             project_id,
             environment_id,
@@ -91,6 +94,7 @@ impl DatabasePage {
             cx.observe(&session::session(cx), |_, _, cx| cx.notify()),
         ];
         Self {
+            breadcrumb,
             route,
             kind,
             id: service_id,
@@ -151,10 +155,8 @@ impl DatabasePage {
             },
             "backups" => database::backups::tab(route, window, cx),
             "advanced" => shared::tab(route, window, cx),
-            // TODO(xuntar): `components::dashboard::application::environment::tab(route, window, cx)`
-            "environment" => pending_tab(&["dashboard/application/environment"], cx),
-            // TODO(xuntar): `components::dashboard::application::logs::tab(route, window, cx)`
-            "logs" => pending_tab(&["dashboard/application/logs"], cx),
+            "environment" => crate::components::dashboard::application::environment::tab(route, window, cx),
+            "logs" => crate::components::dashboard::application::logs::tab(route, window, cx),
             "monitoring" => crate::components::dashboard::monitoring::tab(route, window, cx),
             _ => pending_tab(&[], cx),
         };
@@ -386,15 +388,13 @@ impl Render for PendingTab {
 
 impl Render for DatabasePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // Provisional: Dokploy usa `AdvanceBreadcrumb`.
-        let list = vec![Entry::link("Projects", Route::Projects), Entry::page(self.route.title())];
         let header = self.header(cx);
         let body = self.body(window, cx);
         div()
             .flex()
             .flex_col()
             .w_full()
-            .child(BreadcrumbSidebar::new(list))
+            .child(self.breadcrumb.clone())
             .child(
                 div().pb_10().child(
                     card::sidebar_card().h_full().child(

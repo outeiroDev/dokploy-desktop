@@ -141,3 +141,17 @@ pub async fn move_to(client: &Client, kind: ServiceKind, id: &str, target_enviro
 pub async fn create(client: &Client, kind: ServiceKind, input: &Value) -> Result<Value> {
     client.mutate(&format!("{}.create", kind.router()), input).await
 }
+
+pub mod bitbucket;
+
+pub mod gitea;
+
+pub mod github;
+
+pub mod gitlab;
+
+pub mod preview_deployment;
+
+pub mod rollback;
+
+pub mod ssh_key;

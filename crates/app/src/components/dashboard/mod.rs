@@ -24,3 +24,5 @@ pub mod sandbox;
 pub mod settings;
 pub mod shared;
 pub mod swarm;
+
+pub mod compose;
