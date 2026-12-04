@@ -1,0 +1,16 @@
+[package]
+name = "dokploy-desk"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+dokploy-api.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true
+chrono.workspace = true
+chrono-tz.workspace = true
+futures.workspace = true
+gpui-kit.workspace = true
+rust-embed.workspace = true
+tokio.workspace = true
