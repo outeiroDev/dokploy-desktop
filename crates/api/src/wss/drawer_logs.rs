@@ -97,25 +97,6 @@ fn parse(text: &str) -> Event {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{Event, parse};
-
-    #[test]
-    fn parses_trpc_messages() {
-        assert_eq!(parse(r#"{"id":1,"result":{"type":"started"}}"#), Event::Ignore);
-        assert_eq!(
-            parse(r#"{"id":1,"result":{"type":"data","data":{"json":"Pulling image"}}}"#),
-            Event::Data("Pulling image".into())
-        );
-        assert_eq!(parse(r#"{"id":1,"result":{"type":"stopped"}}"#), Event::Stopped);
-        assert_eq!(
-            parse(r#"{"id":1,"error":{"json":{"message":"UNAUTHORIZED","code":-32001}}}"#),
-            Event::Failed("UNAUTHORIZED".into())
-        );
-    }
-}
-
 // --- Variantes de app-core (outra forma de resposta) ---
 
 /// Subscríbese a `path` e envía cada dato (xa sen o sobre de superjson) por `tx`.
@@ -166,4 +147,23 @@ pub async fn subscribe_core(client: &Client, path: &str, input: &Value, tx: Unbo
     }
     let _ = ws.close(None).await;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Event, parse};
+
+    #[test]
+    fn parses_trpc_messages() {
+        assert_eq!(parse(r#"{"id":1,"result":{"type":"started"}}"#), Event::Ignore);
+        assert_eq!(
+            parse(r#"{"id":1,"result":{"type":"data","data":{"json":"Pulling image"}}}"#),
+            Event::Data("Pulling image".into())
+        );
+        assert_eq!(parse(r#"{"id":1,"result":{"type":"stopped"}}"#), Event::Stopped);
+        assert_eq!(
+            parse(r#"{"id":1,"error":{"json":{"message":"UNAUTHORIZED","code":-32001}}}"#),
+            Event::Failed("UNAUTHORIZED".into())
+        );
+    }
 }
