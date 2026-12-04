@@ -1,0 +1,26 @@
+//! ≈ `apps/dokploy/src/routes/dashboard/settings/`
+
+pub mod ai;
+pub mod audit_logs;
+pub mod billing;
+pub mod certificates;
+pub mod cloud_servers;
+pub mod deployments;
+pub mod destinations;
+pub mod dns;
+pub mod git_providers;
+pub mod invoices;
+pub mod license;
+pub mod logs_and_metrics;
+pub mod notifications;
+pub mod profile;
+pub mod registry;
+pub mod secrets;
+pub mod server;
+pub mod servers;
+pub mod sessions;
+pub mod ssh_keys;
+pub mod sso;
+pub mod tags;
+pub mod users;
+pub mod whitelabeling;

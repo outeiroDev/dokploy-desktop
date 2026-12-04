@@ -1,0 +1,3 @@
+//! ≈ `apps/dokploy/src/components/icons`
+
+pub mod data_tools_icons;
