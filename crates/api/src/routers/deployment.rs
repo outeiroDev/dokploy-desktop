@@ -33,3 +33,24 @@ pub async fn listen_socket(
         .websocket(&format!("/listen-deployment?logPath={log_path}{server}"))
         .await
 }
+
+/// `deployment.allByType` (`type`: application, compose, previewDeployment, schedule...).
+pub async fn all_by_type(
+    client: &Client,
+    id: &str,
+    kind: &str,
+) -> Result<Vec<crate::schema::deployment::ServiceDeployment>> {
+    client
+        .query_with("deployment.allByType", &[("id", id), ("type", kind)])
+        .await
+}
+
+pub async fn kill_process(client: &Client, deployment_id: &str) -> Result<()> {
+    client
+        .mutate::<_, serde_json::Value>(
+            "deployment.killProcess",
+            &serde_json::json!({ "deploymentId": deployment_id }),
+        )
+        .await
+        .map(drop)
+}

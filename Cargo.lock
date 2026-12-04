@@ -1377,11 +1377,13 @@ name = "dokploy-desk"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "chrono",
  "chrono-tz",
  "dokploy-api",
  "futures",
  "gpui-kit",
+ "regex",
  "rust-embed",
  "serde_json",
  "serde_yaml_ng",

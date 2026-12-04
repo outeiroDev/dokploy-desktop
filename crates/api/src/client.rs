@@ -111,6 +111,60 @@ impl Client {
         parse_trpc(&check(resp).await?)
     }
 
+    /// Mutation pola ruta nativa de tRPC (`POST /api/trpc/<proc>` con `{"json": input}`),
+    /// para procedures que non están na API REST (p.ex. `forwardAuth.setPreviewEnabled`).
+    pub async fn trpc_mutate<I, T>(&self, procedure: &str, input: &I) -> Result<T>
+    where
+        I: Serialize + ?Sized,
+        T: DeserializeOwned,
+    {
+        let resp = self
+            .http
+            .post(format!("{}/api/trpc/{procedure}", self.base))
+            .header("x-api-key", &self.api_key)
+            .json(&serde_json::json!({ "json": input }))
+            .send()
+            .await?;
+        parse_trpc(&check(resp).await?)
+    }
+
+    /// Mutation tRPC cun corpo `multipart/form-data` (p.ex. `application.dropDeployment`).
+    /// `parts`: campos de texto; `file`: (campo, nome do ficheiro, bytes).
+    pub async fn trpc_form<T: DeserializeOwned>(
+        &self,
+        procedure: &str,
+        parts: &[(&str, &str)],
+        file: (&str, &str, Vec<u8>),
+    ) -> Result<T> {
+        let boundary = format!("----dokploy-desk-{}", std::process::id());
+        let mut body = Vec::new();
+        for (name, value) in parts {
+            body.extend_from_slice(
+                format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n")
+                    .as_bytes(),
+            );
+        }
+        let (field, filename, bytes) = file;
+        body.extend_from_slice(
+            format!(
+                "--{boundary}\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{filename}\"\r\nContent-Type: application/zip\r\n\r\n"
+            )
+            .as_bytes(),
+        );
+        body.extend_from_slice(&bytes);
+        body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+        let resp = self
+            .http
+            .post(format!("{}/api/trpc/{procedure}", self.base))
+            .header("x-api-key", &self.api_key)
+            .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+            .timeout(Duration::from_secs(600))
+            .body(body)
+            .send()
+            .await?;
+        parse_trpc(&check(resp).await?)
+    }
+
     /// Descarga un recurso externo (p.ex. o logo da organización), sen cabeceiras de auth.
     pub async fn fetch_bytes(&self, url: &str) -> Result<Vec<u8>> {
         let resp = self.http.get(url).send().await?.error_for_status()?;

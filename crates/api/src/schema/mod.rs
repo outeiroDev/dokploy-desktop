@@ -2,6 +2,7 @@
 //! Só modelamos os campos que usa a UI; o resto ignórase ao deserializar.
 
 pub mod access_log;
+pub mod application;
 pub mod deployment;
 pub mod docker;
 pub mod monitoring;

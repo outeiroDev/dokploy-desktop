@@ -2,6 +2,7 @@
 //! Engade aquí os routers a medida que a UI os precise.
 
 pub mod application;
+pub mod bitbucket;
 pub mod cluster;
 pub mod compose;
 pub mod deployment;
@@ -10,18 +11,25 @@ pub mod docker_disk_usage;
 pub mod docker_image;
 pub mod docker_volume;
 pub mod domain;
+pub mod gitea;
+pub mod github;
+pub mod gitlab;
 pub mod network;
 pub mod organization;
 pub mod overview;
+pub mod preview_deployment;
 pub mod project;
 pub mod proprietary;
 pub mod registry;
+pub mod rollback;
 pub mod sandbox;
 pub mod schedule;
 pub mod server;
 pub mod settings;
+pub mod ssh_key;
 pub mod swarm;
 pub mod tag;
+pub mod transfer;
 pub mod user;
 
 use serde_json::{Map, Value};
