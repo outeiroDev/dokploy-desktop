@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod date;
+pub mod dev_script;
 pub mod remote_image;
 pub mod session;
 pub mod storage;
