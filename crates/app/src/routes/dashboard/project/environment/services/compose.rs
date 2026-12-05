@@ -19,7 +19,7 @@ use gpui_kit::*;
 use crate::components::dashboard::application::icon::show_icon_settings;
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
 use crate::components::dashboard::compose::{delete_service, update_compose};
-use crate::components::dashboard::shared::transfer_service_core::{self as transfer_service, Transfer};
+use crate::components::dashboard::shared::transfer_service::TransferService;
 use crate::components::dashboard::{application, compose, database, monitoring};
 use crate::components::shared::advance_breadcrumb::{self, AdvanceBreadcrumb};
 use crate::components::shared::status_tooltip::status_tooltip;
@@ -63,7 +63,7 @@ pub struct ComposePage {
     server_ip: Option<String>,
     /// Icona decodificada (`data?.icon`), recalculada só se cambia.
     icon: Option<(String, Option<Arc<Image>>)>,
-    transfer: Entity<Transfer>,
+    transfer: Entity<TransferService>,
     _subs: Vec<Subscription>,
 }
 
@@ -81,7 +81,19 @@ impl ComposePage {
             unreachable!("a páxina do compose só se monta en rutas de servizo")
         };
         let query = compose_query::get(service_id, cx);
-        let transfer = cx.new(|_| Transfer::new());
+        let transfer = {
+            let (query, server_id) = (query.clone(), query.read(cx).data().and_then(|d| d.server_id.clone()));
+            let id = service_id.clone();
+            cx.new(|cx| {
+                TransferService::new(
+                    ServiceKind::Compose,
+                    id,
+                    server_id,
+                    Rc::new(move |cx| compose_query::refetch(&query, cx)),
+                    cx,
+                )
+            })
+        };
         let session = session::session(cx);
         let ip = api::call(cx, |c| async move { settings::get_ip(&c).await });
         cx.spawn(async move |this, cx| {
@@ -105,7 +117,11 @@ impl ComposePage {
             project_id: project_id.clone(),
             environment_id: environment_id.clone(),
             _subs: vec![
-                cx.observe(&query, |_, _, cx| cx.notify()),
+                cx.observe(&query, |this, query, cx| {
+                    let server_id = query.read(cx).data().and_then(|d| d.server_id.clone());
+                    this.transfer.update(cx, |t, _| t.set_server_id(server_id));
+                    cx.notify();
+                }),
                 cx.observe(&session, |_, _, cx| cx.notify()),
                 cx.observe(&transfer, |_, _, cx| cx.notify()),
             ],
@@ -207,7 +223,6 @@ impl ComposePage {
         let image = self.icon_image(data);
         let has_icon = image.is_some();
         let (id, refetch) = (self.compose_id.clone(), self.refetch());
-        let transferring = self.transfer.read(cx).transferring;
 
         let title = div()
             .flex()
@@ -305,21 +320,7 @@ impl ComposePage {
                     update_compose::open(id.clone(), name.clone(), description.clone(), refetch.clone(), window, cx)
                 }))
             })
-            .when(can_create, |el| {
-                let (id, refetch, transfer) = (id.clone(), refetch.clone(), self.transfer.clone());
-                let server_id = data.server_id.clone();
-                el.child(transfer_service::trigger(transferring, move |_, window, cx| {
-                    transfer_service::open(
-                        ServiceKind::Compose,
-                        id.clone(),
-                        server_id.clone(),
-                        transfer.clone(),
-                        refetch.clone(),
-                        window,
-                        cx,
-                    )
-                }))
-            })
+            .when(can_create, |el| el.child(self.transfer.clone()))
             .when(can_delete, |el| {
                 let target = (
                     id.clone(),

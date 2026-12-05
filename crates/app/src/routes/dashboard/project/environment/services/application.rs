@@ -22,7 +22,7 @@ use crate::components::dashboard::application::{
     deployments, environment, general, logs, preview_deployments, update_application,
 };
 use crate::components::dashboard::compose::delete_service;
-use crate::components::dashboard::shared::transfer_service_core::{self as transfer_service, Transfer};
+use crate::components::dashboard::shared::transfer_service::TransferService;
 use crate::components::shared::advance_breadcrumb::{self, AdvanceBreadcrumb};
 use crate::components::shared::status_tooltip::status_tooltip;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
@@ -65,7 +65,7 @@ pub struct ApplicationPage {
     server_ip: Option<String>,
     /// Icona decodificada (`data?.icon`), recalculada só se cambia.
     icon: Option<(String, Option<Arc<Image>>)>,
-    transfer: Entity<Transfer>,
+    transfer: Entity<TransferService>,
     _subs: Vec<Subscription>,
 }
 
@@ -83,7 +83,19 @@ impl ApplicationPage {
             unreachable!("a páxina da aplicación só se monta en rutas de servizo")
         };
         let query = application_query::get(service_id, cx);
-        let transfer = cx.new(|_| Transfer::new());
+        let transfer = {
+            let (query, server_id) = (query.clone(), query.read(cx).data().and_then(|d| d.server_id.clone()));
+            let id = service_id.clone();
+            cx.new(|cx| {
+                TransferService::new(
+                    ServiceKind::Application,
+                    id,
+                    server_id,
+                    Rc::new(move |cx| application_query::refetch(&query, cx)),
+                    cx,
+                )
+            })
+        };
         let session = session::session(cx);
         let ip = api::call(cx, |c| async move { settings::get_ip(&c).await });
         cx.spawn(async move |this, cx| {
@@ -107,7 +119,11 @@ impl ApplicationPage {
             environment_id: environment_id.clone(),
             route: route.clone(),
             _subs: vec![
-                cx.observe(&query, |_, _, cx| cx.notify()),
+                cx.observe(&query, |this, query, cx| {
+                    let server_id = query.read(cx).data().and_then(|d| d.server_id.clone());
+                    this.transfer.update(cx, |t, _| t.set_server_id(server_id));
+                    cx.notify();
+                }),
                 cx.observe(&session, |_, _, cx| cx.notify()),
                 cx.observe(&transfer, |_, _, cx| cx.notify()),
             ],
@@ -218,7 +234,6 @@ impl ApplicationPage {
         let image = self.icon_image(data);
         let has_icon = image.is_some();
         let (id, refetch) = (self.application_id.clone(), self.refetch());
-        let transferring = self.transfer.read(cx).transferring;
 
         let title = div()
             .flex()
@@ -323,21 +338,7 @@ impl ApplicationPage {
                     )
                 }))
             })
-            .when(can_create, |el| {
-                let (id, refetch, transfer) = (id.clone(), refetch.clone(), self.transfer.clone());
-                let server_id = data.server_id.clone();
-                el.child(transfer_service::trigger(transferring, move |_, window, cx| {
-                    transfer_service::open(
-                        ServiceKind::Application,
-                        id.clone(),
-                        server_id.clone(),
-                        transfer.clone(),
-                        refetch.clone(),
-                        window,
-                        cx,
-                    )
-                }))
-            })
+            .when(can_create, |el| el.child(self.transfer.clone()))
             .when(can_delete, |el| {
                 let target = (
                     id.clone(),

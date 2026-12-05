@@ -1,13 +1,12 @@
 //! ≈ `volume-backups/restore-volume-backups.tsx`: escoller destino, ficheiro de backup e
 //! volume, e restaurar seguindo os logs da subscrición `restoreVolumeBackupWithLogs`
-//! (`DrawerLogs`). As subscricións de tRPC van polo WebSocket `/drawer-logs`.
+//! (`components/shared/drawer_logs.rs`).
 
 use std::collections::HashMap;
 use std::time::Duration;
 
 use dokploy_api::routers::{backup, destination, volume_backups};
 use dokploy_api::schema::backups::BackupObject;
-use futures::StreamExt as _;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::popover::Popover;
@@ -17,6 +16,7 @@ use gpui_kit::*;
 
 use crate::components::compat_sst::select::SelectOption as Opt;
 use crate::components::shared::alert_block::{AlertType, alert_block};
+use crate::components::shared::drawer_logs::{self, DrawerLogs};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::sonner;
@@ -99,6 +99,8 @@ pub struct RestoreVolumeBackups {
     volume_name: Entity<InputState>,
     errors: HashMap<&'static str, &'static str>,
     deploying: bool,
+    drawer: Entity<DrawerLogs>,
+    _restore: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -142,6 +144,8 @@ impl RestoreVolumeBackups {
             volume_name,
             errors: HashMap::new(),
             deploying: false,
+            drawer: DrawerLogs::new(cx),
+            _restore: None,
             _subscriptions: subscriptions,
         }
     }
@@ -165,38 +169,50 @@ impl RestoreVolumeBackups {
         self.deploying = true;
         cx.notify();
 
-        // A subscrición manda as liñas por unha canle; o diálogo de logs píntaas.
-        let (tx, rx) = futures::channel::mpsc::unbounded::<String>();
         let target = self.target.clone();
         let (destination_id, backup_file) = (self.destination_id.clone().unwrap_or_default(), self.backup_file.clone());
-        let request = api::call(cx, move |c| async move {
-            volume_backups::restore_volume_backup_with_logs(
-                &c,
-                &target.id,
-                target.service_type,
-                target.server_id.as_deref(),
-                &destination_id,
-                &volume_name,
-                &backup_file,
-                tx,
-            )
-            .await
-        });
-        let this = cx.entity().downgrade();
-        let logs = cx.new(|cx| DrawerLogs::new(rx, cx));
-        open_logs(logs, window, cx);
-        cx.spawn_in(window, async move |_, cx| {
-            let result = request.await;
-            this.update_in(cx, |this, _, cx| {
+        self.drawer.update(cx, |d, cx| d.clear(cx));
+        let drawer = self.drawer.clone();
+        self._restore = Some(drawer_logs::subscribe(
+            cx,
+            move |c, tx| async move {
+                volume_backups::restore_volume_backup_with_logs(
+                    &c,
+                    &target.id,
+                    target.service_type,
+                    target.server_id.as_deref(),
+                    &destination_id,
+                    &volume_name,
+                    &backup_file,
+                    tx,
+                )
+                .await
+            },
+            move |_: &mut Self, line, cx| drawer.update(cx, |d, cx| d.push(&line, cx)),
+            |this, result, cx| {
                 this.deploying = false;
                 if let Err(err) = result {
                     sonner::error(format!("{err:#}"), cx);
                 }
                 cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+            },
+        ));
+        // O panel pintaríase debaixo do diálogo: pechámolo e o panel mantén viva a vista
+        // (e a subscrición) mentres estea aberto.
+        let this = cx.entity();
+        window.close_dialog(cx);
+        drawer_logs::open(
+            self.drawer.clone(),
+            move |_, cx| {
+                this.update(cx, |this, cx| {
+                    this.drawer.update(cx, |d, cx| d.clear(cx));
+                    this.deploying = false;
+                    cx.notify();
+                });
+            },
+            window,
+            cx,
+        );
     }
 
     fn message(&self, key: &str) -> Option<Div> {
@@ -471,89 +487,6 @@ impl Render for FilePicker {
                     .child(Input::new(&self.search).h_9().appearance(false)),
             )
             .child(body)
-    }
-}
-
-/// `DrawerLogs`: "Deployment Logs" coas liñas que chegan da subscrición.
-pub struct DrawerLogs {
-    lines: Vec<String>,
-    scroll: ScrollHandle,
-    _stream: Task<()>,
-}
-
-impl DrawerLogs {
-    fn new(mut rx: futures::channel::mpsc::UnboundedReceiver<String>, cx: &mut Context<Self>) -> Self {
-        let stream = cx.spawn(async move |this, cx| {
-            while let Some(chunk) = rx.next().await {
-                let alive = this.update(cx, |this, cx| {
-                    // `parseLogs`: unha liña por salto, sen as baleiras.
-                    this.lines.extend(
-                        chunk
-                            .split('\n')
-                            .map(str::trim)
-                            .filter(|l| !l.is_empty())
-                            .map(str::to_string),
-                    );
-                    this.scroll.scroll_to_bottom();
-                    cx.notify();
-                });
-                if alive.is_err() {
-                    break;
-                }
-            }
-        });
-        Self {
-            lines: Vec::new(),
-            scroll: ScrollHandle::new(),
-            _stream: stream,
-        }
-    }
-}
-
-fn open_logs(logs: Entity<DrawerLogs>, window: &mut Window, cx: &mut App) {
-    window.open_dialog(cx, move |dialog, _, _| {
-        dialog
-            .w(px(740.))
-            .title(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child("Deployment Logs"))
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_weight(FontWeight::NORMAL)
-                            .text_color(color::muted_foreground())
-                            .child("Details of the request log entry."),
-                    ),
-            )
-            .child(logs.clone())
-    });
-}
-
-impl Render for DrawerLogs {
-    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let height = (window.viewport_size().height * 0.7).min(px(720.));
-        div()
-            .id("drawer-logs")
-            .h(height)
-            .w_full()
-            .rounded(radius::md())
-            .bg(rgb(0x050506))
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .p_2()
-            .font_family("monospace")
-            .text_xs()
-            .when(self.lines.is_empty(), |el| {
-                el.flex()
-                    .items_center()
-                    .justify_center()
-                    .text_color(color::muted_foreground())
-                    .child(icon(Lucide::LoaderCircle).size_6())
-            })
-            .children(self.lines.iter().map(|l| div().py_0p5().child(l.clone())))
     }
 }
 

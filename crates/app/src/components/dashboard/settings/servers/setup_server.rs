@@ -17,7 +17,7 @@ use super::gpu_support::GpuSupport;
 use super::setup_monitoring::SetupMonitoring;
 use super::ui::{self, fetch};
 use super::validate_server::ValidateServer;
-use crate::components::dashboard::shared::drawer_logs::{self, DrawerLogs};
+use crate::components::shared::drawer_logs::{self, DrawerLogs};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Size};

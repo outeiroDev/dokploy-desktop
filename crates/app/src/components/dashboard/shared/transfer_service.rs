@@ -8,7 +8,7 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::drawer_logs::{self, DrawerLogs};
+use crate::components::shared::drawer_logs::{self, DrawerLogs};
 use super::form;
 use super::select_field::{self, State as SelectFieldState};
 use crate::components::shared::alert_block::{AlertType, alert_block};

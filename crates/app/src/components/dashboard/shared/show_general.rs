@@ -8,7 +8,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::database::{self, DatabaseSpec, DatabaseStore};
-use super::drawer_logs::{self, DrawerLogs};
+use crate::components::shared::drawer_logs::{self, DrawerLogs};
 use super::show_external_credentials::ShowExternalCredentials;
 use super::show_internal_credentials::ShowInternalCredentials;
 use crate::components::shared::dialog_action;

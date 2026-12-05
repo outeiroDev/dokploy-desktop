@@ -14,7 +14,7 @@ use serde_json::json;
 
 use super::handle_backup::COMPOSE_DATABASE_TYPES;
 use crate::components::dashboard::shared::combobox::{ComboItem, Combobox, ComboboxEvent};
-use crate::components::dashboard::shared::drawer_logs::{self, DrawerLogs};
+use crate::components::shared::drawer_logs::{self, DrawerLogs};
 use crate::components::dashboard::shared::form;
 use crate::components::dashboard::shared::select_field::{self, State as SelectState};
 use crate::components::ui::button::{Button, Variant};
