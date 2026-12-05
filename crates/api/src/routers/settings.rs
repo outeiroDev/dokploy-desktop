@@ -111,3 +111,157 @@ pub async fn update_traefik_file(
 pub async fn get_ip(client: &Client) -> Result<String> {
     client.query::<Option<String>>("settings.getIp").await.map(Option::unwrap_or_default)
 }
+
+/// `{ serverId? }` (`apiServerSchema`): zod non acepta `null`, así que a clave vai só se hai servidor.
+pub fn server_input(server_id: Option<&str>) -> serde_json::Map<String, serde_json::Value> {
+    let mut input = serde_json::Map::new();
+    if let Some(id) = server_id {
+        input.insert("serverId".into(), id.into());
+    }
+    input
+}
+
+async fn mutate_on(client: &Client, procedure: &str, server_id: Option<&str>) -> Result<()> {
+    client
+        .mutate::<_, serde_json::Value>(procedure, &server_input(server_id))
+        .await
+        .map(drop)
+}
+
+/// `settings.checkGPUStatus`
+pub async fn check_gpu_status(client: &Client, server_id: Option<&str>) -> Result<crate::schema::server::GpuStatus> {
+    match server_id {
+        Some(id) => client.query_with("settings.checkGPUStatus", &[("serverId", id)]).await,
+        None => client.query("settings.checkGPUStatus").await,
+    }
+}
+
+/// `settings.setupGPU`
+pub async fn setup_gpu(client: &Client, server_id: Option<&str>) -> Result<()> {
+    mutate_on(client, "settings.setupGPU", server_id).await
+}
+
+pub async fn clean_unused_images(client: &Client, server_id: Option<&str>) -> Result<()> {
+    mutate_on(client, "settings.cleanUnusedImages", server_id).await
+}
+
+pub async fn clean_unused_volumes(client: &Client, server_id: Option<&str>) -> Result<()> {
+    mutate_on(client, "settings.cleanUnusedVolumes", server_id).await
+}
+
+pub async fn clean_stopped_containers(client: &Client, server_id: Option<&str>) -> Result<()> {
+    mutate_on(client, "settings.cleanStoppedContainers", server_id).await
+}
+
+pub async fn clean_docker_builder(client: &Client, server_id: Option<&str>) -> Result<()> {
+    mutate_on(client, "settings.cleanDockerBuilder", server_id).await
+}
+
+/// `settings.cleanMonitoring` (só no servidor de Dokploy).
+pub async fn clean_monitoring(client: &Client) -> Result<()> {
+    mutate_on(client, "settings.cleanMonitoring", None).await
+}
+
+pub async fn clean_all(client: &Client, server_id: Option<&str>) -> Result<()> {
+    mutate_on(client, "settings.cleanAll", server_id).await
+}
+
+/// `settings.reloadTraefik`
+pub async fn reload_traefik(client: &Client, server_id: Option<&str>) -> Result<()> {
+    mutate_on(client, "settings.reloadTraefik", server_id).await
+}
+
+/// `settings.reloadServer` (o servidor de Dokploy).
+pub async fn reload_server(client: &Client) -> Result<()> {
+    mutate_on(client, "settings.reloadServer", None).await
+}
+
+/// `settings.cleanAllDeploymentQueue`
+pub async fn clean_all_deployment_queue(client: &Client) -> Result<()> {
+    mutate_on(client, "settings.cleanAllDeploymentQueue", None).await
+}
+
+/// `settings.toggleDashboard`: recrea Traefik co porto 8080 aberto ou pechado.
+pub async fn toggle_dashboard(client: &Client, enable_dashboard: bool, server_id: Option<&str>) -> Result<()> {
+    let mut input = server_input(server_id);
+    input.insert("enableDashboard".into(), enable_dashboard.into());
+    client
+        .mutate::<_, serde_json::Value>("settings.toggleDashboard", &input)
+        .await
+        .map(drop)
+}
+
+/// `settings.haveTraefikDashboardPortEnabled`
+pub async fn have_traefik_dashboard_port_enabled(client: &Client, server_id: Option<&str>) -> Result<bool> {
+    match server_id {
+        Some(id) => {
+            client
+                .query_with("settings.haveTraefikDashboardPortEnabled", &[("serverId", id)])
+                .await
+        }
+        None => client.query("settings.haveTraefikDashboardPortEnabled").await,
+    }
+}
+
+/// `settings.certificateConflicts`: hosts cun certificado vello de Let's Encrypt (ruta tRPC).
+pub async fn certificate_conflicts(client: &Client, server_id: Option<&str>) -> Result<Vec<String>> {
+    client
+        .trpc_query("settings.certificateConflicts", &server_input(server_id))
+        .await
+}
+
+/// `settings.fixCertificateConflicts`: devolve os hosts arranxados (ruta tRPC).
+pub async fn fix_certificate_conflicts(
+    client: &Client,
+    server_id: Option<&str>,
+    hosts: &[String],
+) -> Result<Vec<String>> {
+    let mut input = server_input(server_id);
+    input.insert("hosts".into(), hosts.into());
+    client.trpc_mutate("settings.fixCertificateConflicts", &input).await
+}
+
+/// `settings.updateDockerCleanup`
+pub async fn update_docker_cleanup(client: &Client, enable_docker_cleanup: bool, server_id: Option<&str>) -> Result<()> {
+    let mut input = server_input(server_id);
+    input.insert("enableDockerCleanup".into(), enable_docker_cleanup.into());
+    client
+        .mutate::<_, serde_json::Value>("settings.updateDockerCleanup", &input)
+        .await
+        .map(drop)
+}
+
+/// `settings.updateEnforceSSO`
+pub async fn update_enforce_sso(client: &Client, enforce_sso: bool) -> Result<()> {
+    client
+        .mutate::<_, serde_json::Value>("settings.updateEnforceSSO", &serde_json::json!({ "enforceSSO": enforce_sso }))
+        .await
+        .map(drop)
+}
+
+/// `settings.updateRemoteServersOnly`
+pub async fn update_remote_servers_only(client: &Client, remote_servers_only: bool) -> Result<()> {
+    client
+        .mutate::<_, serde_json::Value>(
+            "settings.updateRemoteServersOnly",
+            &serde_json::json!({ "remoteServersOnly": remote_servers_only }),
+        )
+        .await
+        .map(drop)
+}
+
+/// `settings.updateBuildsConcurrency` (servidor de Dokploy).
+pub async fn update_builds_concurrency(client: &Client, builds_concurrency: u32) -> Result<()> {
+    client
+        .mutate::<_, serde_json::Value>(
+            "settings.updateBuildsConcurrency",
+            &serde_json::json!({ "buildsConcurrency": builds_concurrency }),
+        )
+        .await
+        .map(drop)
+}
+
+/// `settings.health` (o `/api/health` que consulta `useHealthCheckAfterMutation`).
+pub async fn health(client: &Client) -> Result<()> {
+    client.query::<serde_json::Value>("settings.health").await.map(drop)
+}

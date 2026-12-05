@@ -59,10 +59,18 @@ impl TreeItem {
     }
 }
 
-/// `settings.getWebServerSettings` (só o campo que usa a UI).
+/// `settings.getWebServerSettings` (só os campos que usa a UI).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WebServerSettings {
     #[serde(default)]
     pub remote_servers_only: bool,
+    #[serde(default)]
+    pub enable_docker_cleanup: bool,
+    #[serde(default)]
+    pub enforce_sso: bool,
+    #[serde(default)]
+    pub builds_concurrency: Option<u32>,
+    #[serde(default)]
+    pub metrics_config: Option<crate::schema::server::MetricsConfig>,
 }

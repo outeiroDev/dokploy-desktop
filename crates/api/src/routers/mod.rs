@@ -1,6 +1,7 @@
 //! Un módulo por router de `apps/dokploy/server/api/routers/`, co mesmo nome.
 //! Engade aquí os routers a medida que a UI os precise.
 
+pub mod admin;
 pub mod ai;
 pub mod application;
 pub mod backup;
@@ -36,7 +37,9 @@ pub mod schedule;
 pub mod security;
 pub mod sensitive_action;
 pub mod server;
+pub mod server_security;
 pub mod settings;
+pub mod stripe;
 pub mod swarm;
 pub mod tag;
 pub mod transfer;

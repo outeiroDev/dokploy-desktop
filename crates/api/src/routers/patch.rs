@@ -91,3 +91,11 @@ pub async fn mark_file_for_deletion(client: &Client, id: &str, r#type: &str, fil
         .await
         .map(drop)
 }
+
+/// `patch.cleanPatchRepos` (no servidor indicado ou no de Dokploy).
+pub async fn clean_patch_repos(client: &Client, server_id: Option<&str>) -> Result<()> {
+    client
+        .mutate::<_, Value>("patch.cleanPatchRepos", &super::settings::server_input(server_id))
+        .await
+        .map(drop)
+}
