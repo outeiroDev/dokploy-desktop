@@ -1,14 +1,17 @@
 //! ≈ `components/dashboard/shared/show-database-advanced-settings.tsx`: a pestana Advanced
 //! das bases de datos.
 //!
-//! `ShowClusterSettings`, `ShowVolumes`, `ShowResources` (`application/advanced/`) e
-//! `AssignNetworks` (`networks/`) pórtaos outra feature: mentres tanto queda un aviso no
-//! seu sitio.
+//! `ShowClusterSettings`, `ShowVolumes` e `ShowResources` son os de `application/advanced/`;
+//! `AssignNetworks` (`networks/`) segue pendente de portar.
 
 use dokploy_api::schema::ServiceKind;
 use gpui_kit::*;
 
 use super::rebuild_database::RebuildDatabase;
+use crate::components::dashboard::application::advanced::cluster::show_cluster_settings::ShowClusterSettings;
+use crate::components::dashboard::application::advanced::show_resources::ShowResources;
+use crate::components::dashboard::application::advanced::volumes::show_volumes::ShowVolumes;
+use crate::components::dashboard::application::advanced::ServiceData;
 use crate::components::dashboard::postgres::advanced::show_custom_command::ShowCustomCommand;
 use crate::components::shared::placeholder::pending_from;
 use crate::components::ui::card;
@@ -17,17 +20,27 @@ use crate::globals::color;
 pub fn view(kind: ServiceKind, id: &str, window: &mut Window, cx: &mut App) -> AnyView {
     let custom_command = cx.new(|cx| ShowCustomCommand::new(kind, id, window, cx));
     let rebuild = cx.new(|_| RebuildDatabase::new(kind, id));
+    let service = ServiceData::new(kind, id.to_string(), cx);
+    // libsql non ten `ShowClusterSettings`.
+    let cluster = (kind != ServiceKind::Libsql)
+        .then(|| cx.new(|cx| ShowClusterSettings::new(service.clone(), window, cx)));
+    let volumes = cx.new(|cx| ShowVolumes::new(service.clone(), cx));
+    let resources = cx.new(|cx| ShowResources::new(service.clone(), window, cx));
     cx.new(|_| ShowDatabaseAdvancedSettings {
-        kind,
         custom_command,
+        cluster,
+        volumes,
+        resources,
         rebuild,
     })
     .into()
 }
 
 pub struct ShowDatabaseAdvancedSettings {
-    kind: ServiceKind,
     custom_command: Entity<ShowCustomCommand>,
+    cluster: Option<Entity<ShowClusterSettings>>,
+    volumes: Entity<ShowVolumes>,
+    resources: Entity<ShowResources>,
     rebuild: Entity<RebuildDatabase>,
 }
 
@@ -41,9 +54,6 @@ fn pending(title: &'static str, from: &'static [&'static str], cx: &App) -> Div 
 
 impl Render for ShowDatabaseAdvancedSettings {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // libsql non ten `ShowClusterSettings`.
-        let cluster = (self.kind != ServiceKind::Libsql)
-            .then(|| pending("Cluster Settings", &["dashboard/application/advanced/cluster/show-cluster-settings.tsx"], cx));
         div()
             .flex()
             .w_full()
@@ -51,10 +61,10 @@ impl Render for ShowDatabaseAdvancedSettings {
             .gap_5()
             .pt_2p5()
             .child(self.custom_command.clone())
-            .children(cluster)
-            .child(pending("Volumes", &["dashboard/application/advanced/volumes/show-volumes.tsx"], cx))
+            .children(self.cluster.clone())
+            .child(self.volumes.clone())
             .child(pending("Networks", &["dashboard/networks/assign-networks.tsx"], cx))
-            .child(pending("Resources", &["dashboard/application/advanced/show-resources.tsx"], cx))
+            .child(self.resources.clone())
             .child(self.rebuild.clone())
     }
 }
