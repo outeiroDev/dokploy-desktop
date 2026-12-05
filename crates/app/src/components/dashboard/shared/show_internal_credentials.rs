@@ -11,7 +11,7 @@ use gpui_kit::*;
 
 use super::database::{self, DatabaseStore};
 use super::form;
-use super::update_database_password::{self, OnUpdate};
+use crate::components::shared::update_database_password::{self, OnUpdate};
 use crate::components::ui::{card, sonner};
 use crate::globals::color;
 use crate::utils::api;

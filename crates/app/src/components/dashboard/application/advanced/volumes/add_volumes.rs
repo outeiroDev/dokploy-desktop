@@ -1,7 +1,7 @@
 //! ≈ `advanced/volumes/add-volumes.tsx`: diálogo "Volumes / Mounts" para crear un
 //! bind, un volume ou un file mount (compose só admite file).
 
-use dokploy_api::routers::mounts;
+use dokploy_api::routers::mount;
 use dokploy_api::schema::ServiceKind;
 use dokploy_api::schema::mount::CreateMount;
 use gpui_kit::component::WindowExt as _;
@@ -145,7 +145,7 @@ impl AddVolumes {
         };
         self.pending = true;
         cx.notify();
-        let request = api::call(cx, move |c| async move { mounts::create(&c, &input).await });
+        let request = api::call(cx, move |c| async move { mount::create(&c, &input).await });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
             this.update_in(cx, |this, window, cx| {

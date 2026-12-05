@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::schema::volume_backup::{VolumeBackup, VolumeBackupInput};
+use crate::schema::volume_backups::{VolumeBackup, VolumeBackupInput};
 use crate::{Client, Result};
 
 /// `volumeBackups.list({ id, volumeBackupType })`

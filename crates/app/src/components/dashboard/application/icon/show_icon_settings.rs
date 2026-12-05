@@ -12,7 +12,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::bundled_icons::{BUNDLED_ICONS, BundledIcon};
+use crate::utils::bundled_icons::{BUNDLED_ICONS, BundledIcon};
 use crate::components::dashboard::application::form;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};

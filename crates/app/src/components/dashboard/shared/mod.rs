@@ -8,7 +8,6 @@
 
 pub mod combobox;
 pub mod database;
-pub mod delete_service;
 pub mod form;
 pub mod rebuild_database;
 pub mod select_field;
@@ -18,7 +17,6 @@ pub mod show_general;
 pub mod show_internal_credentials;
 pub mod transfer_service;
 pub mod update_database;
-pub mod update_database_password;
 
 use gpui_kit::*;
 

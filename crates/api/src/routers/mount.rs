@@ -1,7 +1,7 @@
 //! `apps/dokploy/server/api/routers/mount.ts` (router `mounts`).
 
 use crate::schema::mount::{CreateMount, Mount, UpdateMount};
-use crate::schema::volume_backup::NamedMount;
+use crate::schema::volume_backups::NamedMount;
 use crate::{Client, Result};
 use serde_json::{Value, json};
 

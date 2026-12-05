@@ -1,6 +1,5 @@
 //! ≈ `components/dashboard/application/environment`: pestana "Environment".
 
-pub mod secrets;
 pub mod show;
 pub mod show_environment;
 

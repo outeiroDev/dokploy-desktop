@@ -50,7 +50,7 @@ pub async fn load_mounts_by_service(
     client: &Client,
     compose_id: &str,
     service_name: &str,
-) -> Result<Vec<crate::schema::volume_backup::NamedMount>> {
+) -> Result<Vec<crate::schema::volume_backups::NamedMount>> {
     client
         .query_with(
             "compose.loadMountsByService",

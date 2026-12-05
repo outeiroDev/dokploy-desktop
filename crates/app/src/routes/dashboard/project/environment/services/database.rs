@@ -16,7 +16,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::shared::database::DatabaseStore;
-use crate::components::dashboard::shared::delete_service;
+use crate::components::dashboard::compose::delete_service;
 use crate::components::dashboard::shared::transfer_service::TransferService;
 use crate::components::dashboard::shared::update_database;
 use crate::components::dashboard::{
@@ -267,11 +267,24 @@ impl DatabasePage {
             .when(show_update, |el| el.child(update_database::trigger(self.kind, self.id.clone())))
             .when(show_transfer, |el| el.child(self.transfer.clone()))
             .when(show_delete, |el| {
-                el.child(delete_service::trigger(delete_service::Target {
-                    kind: self.kind,
-                    id: self.id.clone(),
-                    project_id: self.project_id.clone(),
-                    environment_id: self.environment_id.clone(),
+                let (kind, id) = (self.kind, self.id.clone());
+                let (project_id, environment_id) = (self.project_id.clone(), self.environment_id.clone());
+                let (name, app_name) = (data.name.clone(), data.app_name.clone());
+                let running = data.application_status.as_deref() == Some("running");
+                el.child(delete_service::trigger(move |_, window, cx| {
+                    delete_service::open(
+                        delete_service::Target {
+                            kind,
+                            id: id.clone(),
+                            name: name.clone(),
+                            app_name: app_name.clone(),
+                            running,
+                            project_id: project_id.clone(),
+                            environment_id: environment_id.clone(),
+                        },
+                        window,
+                        cx,
+                    )
                 }))
             });
 

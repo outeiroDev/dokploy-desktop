@@ -107,10 +107,6 @@ pub async fn rebuild(c: &Client, kind: ServiceKind, id: &str) -> Result<()> {
     per_kind!(kind, m => m::rebuild(c, id).await)
 }
 
-pub async fn remove(c: &Client, kind: ServiceKind, id: &str) -> Result<Value> {
-    per_kind!(kind, m => m::remove(c, id).await)
-}
-
 pub async fn update(c: &Client, kind: ServiceKind, id: &str, fields: Map<String, Value>) -> Result<()> {
     per_kind!(kind, m => m::update(c, id, fields).await)
 }

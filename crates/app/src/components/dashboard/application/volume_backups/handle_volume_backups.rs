@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 
-use dokploy_api::routers::{compose, destination, mounts, volume_backups};
+use dokploy_api::routers::{compose, destination, mount, volume_backups};
 use dokploy_api::schema::destination::Destination;
-use dokploy_api::schema::volume_backup::{VolumeBackup, VolumeBackupInput};
+use dokploy_api::schema::volume_backups::{VolumeBackup, VolumeBackupInput};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
@@ -189,7 +189,7 @@ impl HandleVolumeBackups {
         // `api.mounts.allNamedByApplicationId`
         if target.service_type == "application" {
             let id = target.id.clone();
-            let request = api::call(cx, move |c| async move { mounts::all_named_by_application_id(&c, &id).await });
+            let request = api::call(cx, move |c| async move { mount::all_named_by_application_id(&c, &id).await });
             cx.spawn_in(window, async move |this, cx| {
                 let list = request.await.unwrap_or_default();
                 this.update_in(cx, |this, window, cx| this.set_volumes(list, window, cx)).ok();
@@ -232,7 +232,7 @@ impl HandleVolumeBackups {
         }
     }
 
-    fn set_volumes(&mut self, list: Vec<dokploy_api::schema::volume_backup::NamedMount>, window: &mut Window, cx: &mut Context<Self>) {
+    fn set_volumes(&mut self, list: Vec<dokploy_api::schema::volume_backups::NamedMount>, window: &mut Window, cx: &mut Context<Self>) {
         let names: Vec<String> = list.into_iter().filter_map(|m| m.name).collect();
         self.volume_count = names.len();
         let current = self.volume_name.read(cx).value().to_string();

@@ -12,7 +12,7 @@ use gpui_kit::*;
 
 use super::project_assignments::remove_user_dialog;
 use super::{add_permissions, change_role};
-use crate::components::dashboard::project::menu::{self, Entry};
+use crate::components::ui::dropdown_menu::{self as menu, Entry};
 use crate::components::dashboard::settings::shell;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};

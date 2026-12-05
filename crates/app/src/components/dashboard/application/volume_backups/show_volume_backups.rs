@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use dokploy_api::routers::{deployment, volume_backups};
-use dokploy_api::schema::volume_backup::VolumeBackup;
+use dokploy_api::schema::volume_backups::VolumeBackup;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;

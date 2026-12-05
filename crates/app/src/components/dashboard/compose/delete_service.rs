@@ -1,5 +1,5 @@
 //! ≈ `components/dashboard/compose/delete-service.tsx`: borrar un servizo de calquera
-//! tipo escribindo `<name>/<appName>` para confirmar.
+//! tipo (aplicación, compose e bases de datos) escribindo `<name>/<appName>` para confirmar.
 
 use dokploy_api::schema::ServiceKind;
 use gpui_kit::component::WindowExt as _;

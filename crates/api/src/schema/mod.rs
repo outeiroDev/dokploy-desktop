@@ -38,7 +38,7 @@ pub mod settings;
 pub mod ssh_key;
 pub mod tag;
 pub mod user;
-pub mod volume_backup;
+pub mod volume_backups;
 
 pub use database::Database;
 pub use deployment::Deployment;

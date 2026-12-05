@@ -13,5 +13,3 @@ pub mod duplicate_project;
 pub mod export_import;
 pub mod environment_variables;
 pub mod form;
-pub mod menu;
-pub mod service_icon;

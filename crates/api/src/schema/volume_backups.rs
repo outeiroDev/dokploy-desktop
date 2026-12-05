@@ -1,5 +1,5 @@
-//! `packages/server/src/db/schema/volume-backups.ts` (+ `destination`, `mounts` e os
-//! ficheiros de `backup.listBackupFiles` que usan os seus diálogos).
+//! `packages/server/src/db/schema/volume-backups.ts` (+ os volumes nomeados de
+//! `mounts.allNamedByApplicationId` que usa o seu diálogo).
 
 use serde::{Deserialize, Serialize};
 

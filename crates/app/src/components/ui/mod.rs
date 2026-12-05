@@ -12,6 +12,7 @@ pub mod dropdown_menu;
 pub mod icon;
 pub mod input;
 pub mod progress;
+pub mod secrets;
 pub mod select;
 pub mod separator;
 pub mod sonner;

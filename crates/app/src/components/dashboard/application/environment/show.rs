@@ -8,7 +8,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::json;
 
-use super::secrets::{self, Secrets};
+use crate::components::ui::secrets::{self, Secrets};
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
 use crate::components::dashboard::application::form;
 use crate::components::ui::button::{Button, Variant};

@@ -1,4 +1,4 @@
-//! ≈ `components/ui/secrets.tsx` (primitiva local desta feature): cabeceira con título,
+//! ≈ `components/ui/secrets.tsx`: cabeceira con título,
 //! descrición e o botón do ollo, e un editor `properties` de `h-96`.
 //!
 //! En Dokploy o editor empeza oculto (`WebkitTextSecurity: disc`) e desactivado; aquí

@@ -1,7 +1,7 @@
 //! ≈ `advanced/volumes/update-volume.tsx`: diálogo "Update" dun mount. Nos file mounts
 //! le o contido actual do disco e mándao como `expectedContent`.
 
-use dokploy_api::routers::mounts;
+use dokploy_api::routers::mount;
 use dokploy_api::schema::ServiceKind;
 use dokploy_api::schema::mount::UpdateMount;
 use gpui_kit::component::WindowExt as _;
@@ -54,9 +54,9 @@ impl UpdateVolume {
         let compose = service.read(cx).kind == ServiceKind::Compose;
         let is_file = mount_type == "file";
         let id = mount_id.clone();
-        let one = api::call(cx, move |c| async move { mounts::one(&c, &id).await });
+        let one = api::call(cx, move |c| async move { mount::one(&c, &id).await });
         let id = mount_id.clone();
-        let disk = is_file.then(|| api::call(cx, move |c| async move { mounts::read_file_content(&c, &id).await }));
+        let disk = is_file.then(|| api::call(cx, move |c| async move { mount::read_file_content(&c, &id).await }));
         cx.spawn_in(window, async move |this, cx| {
             let Ok(mount) = one.await else { return };
             let disk = match disk {
@@ -120,7 +120,7 @@ impl UpdateVolume {
         self.pending = true;
         self.api_error = None;
         cx.notify();
-        let request = api::call(cx, move |c| async move { mounts::update(&c, &input).await });
+        let request = api::call(cx, move |c| async move { mount::update(&c, &input).await });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
             this.update_in(cx, |this, window, cx| {

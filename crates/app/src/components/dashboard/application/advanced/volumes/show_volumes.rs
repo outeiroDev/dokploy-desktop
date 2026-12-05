@@ -1,7 +1,7 @@
 //! ≈ `advanced/volumes/show-volumes.tsx`: volumes/mounts do servizo (application, compose
 //! e bases de datos). Respecta os permisos `volume.read|create|delete`.
 
-use dokploy_api::routers::mounts;
+use dokploy_api::routers::mount;
 use dokploy_api::schema::mount::Mount;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -58,7 +58,7 @@ impl ShowVolumes {
     fn delete(&mut self, mount_id: String, window: &mut Window, cx: &mut Context<Self>) {
         self.removing = true;
         cx.notify();
-        let request = api::call(cx, move |c| async move { mounts::remove(&c, &mount_id).await });
+        let request = api::call(cx, move |c| async move { mount::remove(&c, &mount_id).await });
         form::mutate(
             request,
             "Volume deleted successfully",

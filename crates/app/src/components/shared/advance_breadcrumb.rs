@@ -17,7 +17,7 @@ use gpui_kit::component::popover::Popover;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::project::service_icon::service_type_icon;
+use crate::components::shared::service_type_icon::service_type_icon;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::separator;

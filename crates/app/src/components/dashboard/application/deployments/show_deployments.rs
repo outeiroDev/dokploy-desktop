@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use dokploy_api::routers::{deployment, rollback};
+use dokploy_api::routers::{deployment, rollbacks};
 use dokploy_api::schema::ServiceKind;
 use dokploy_api::schema::deployment::ServiceDeployment;
 use gpui_kit::component::WindowExt as _;
@@ -445,7 +445,7 @@ impl ShowDeployments {
     fn rollback(&mut self, rollback_id: String, cx: &mut Context<Self>) {
         self.rolling_back = true;
         cx.notify();
-        let request = api::call(cx, move |c| async move { rollback::rollback(&c, &rollback_id).await });
+        let request = api::call(cx, move |c| async move { rollbacks::rollback(&c, &rollback_id).await });
         self.mutate(
             request,
             "Rollback initiated successfully",

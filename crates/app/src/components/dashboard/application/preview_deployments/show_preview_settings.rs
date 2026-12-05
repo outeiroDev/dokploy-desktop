@@ -12,7 +12,7 @@ use gpui_kit::*;
 use serde_json::json;
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
-use crate::components::dashboard::application::environment::secrets::{self, Secrets};
+use crate::components::ui::secrets::{self, Secrets};
 use crate::components::dashboard::application::form::{self, ListInput};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};

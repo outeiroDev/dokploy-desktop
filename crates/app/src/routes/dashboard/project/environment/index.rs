@@ -19,8 +19,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::project::form::{self, FormSelect, FormSelectEvent, SelectOption};
-use crate::components::dashboard::project::menu::{self, Entry};
-use crate::components::dashboard::project::service_icon::{SERVICE_TYPE_OPTIONS, data_url_image, type_icon};
+use crate::components::ui::dropdown_menu::{self as menu, Entry};
+use crate::components::shared::service_type_icon::{SERVICE_TYPE_OPTIONS, data_url_image, type_icon};
 use crate::components::dashboard::project::{
     add_ai_assistant, add_application, add_compose, add_database, add_import, add_template,
     advanced_environment_selector::AdvancedEnvironmentSelector, duplicate_project, environment_variables,

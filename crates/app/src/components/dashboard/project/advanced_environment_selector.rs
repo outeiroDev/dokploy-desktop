@@ -11,7 +11,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::form;
-use super::menu::{self, Entry};
+use crate::components::ui::dropdown_menu::{self as menu, Entry};
 use crate::components::dashboard::projects::handle_project::OnSaved;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
