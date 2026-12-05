@@ -53,6 +53,11 @@ pub fn session(cx: &App) -> Entity<Session> {
     cx.global::<GlobalSession>().0.clone()
 }
 
+/// Volve cargar a sesión (`utils.user.get.invalidate()`), p.ex. despois de editar o perfil.
+pub fn reload(cx: &mut App) {
+    session(cx).update(cx, |_, cx| load(cx));
+}
+
 /// Lanza unha query e garda o resultado coa función `apply`.
 fn fetch<T, Fut>(
     cx: &mut Context<Session>,

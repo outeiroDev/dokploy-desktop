@@ -21,3 +21,8 @@ pub async fn with_ssh_key_options(client: &Client) -> Result<Vec<crate::schema::
 pub async fn build_servers(client: &Client) -> Result<Vec<crate::schema::ServerOption>> {
     client.query("server.buildServers").await
 }
+
+/// `server.allForPermissions` (precisa licenza enterprise).
+pub async fn all_for_permissions(client: &Client) -> Result<Vec<crate::schema::organization::ServerForPermissions>> {
+    client.query("server.allForPermissions").await
+}
