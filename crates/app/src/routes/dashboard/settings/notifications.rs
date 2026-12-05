@@ -1,10 +1,12 @@
 //! `/dashboard/settings/notifications` · `apps/dokploy/src/routes/dashboard/settings/notifications.tsx`
+//!
+//! Dokploy redirixe a `/` aos `member`; aquí o menú xa o agocha (`isEnabled`) e o
+//! servidor responde FORBIDDEN, que se mostra como lista baleira.
 
 use gpui_kit::*;
 
-use crate::components::shared::placeholder::Placeholder;
-use crate::router::{Route, Settings};
+use crate::components::dashboard::settings::notifications::show_notifications::ShowNotifications;
 
-pub fn page(_: &mut Window, cx: &mut App) -> AnyView {
-    Placeholder::view(Route::Settings(Settings::Notifications), &["dashboard/settings/notifications"], cx)
+pub fn page(window: &mut Window, cx: &mut App) -> AnyView {
+    cx.new(|cx| ShowNotifications::new(window, cx)).into()
 }
