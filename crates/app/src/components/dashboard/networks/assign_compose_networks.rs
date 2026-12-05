@@ -4,19 +4,17 @@
 use dokploy_api::routers::{compose, network};
 use dokploy_api::schema::compose::ServiceNetwork;
 use dokploy_api::schema::docker::Network;
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::application::advanced::form;
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
+use crate::components::dashboard::networks::network_picker::{self, NetworkPicker};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
-use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{card, dropdown_menu, sonner, switch};
+use crate::components::ui::{card, sonner, switch};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -36,10 +34,8 @@ pub struct AssignComposeNetworks {
     initial: Vec<ServiceNetwork>,
     /// `serviceNetworks` co que se fixo o último reset.
     reset_from: Option<Vec<ServiceNetwork>>,
-    /// Selector de redes aberto (índice da fila) e o seu buscador.
-    open: Option<usize>,
-    closed_at: Option<std::time::Instant>,
-    search: Entity<InputState>,
+    /// Selector de redes (un por fila, o aberto vai polo índice).
+    picker: NetworkPicker,
     pending: bool,
     _subs: Vec<Subscription>,
 }
@@ -47,15 +43,8 @@ pub struct AssignComposeNetworks {
 impl AssignComposeNetworks {
     pub fn new(compose_id: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let query = compose_query::get(&compose_id, cx);
-        let search = form::input_state("Search networks...", window, cx);
-        let subs = vec![
-            cx.observe(&query, |this, _, cx| this.sync(cx)),
-            cx.subscribe(&search, |_, _, e: &InputEvent, cx| {
-                if matches!(e, InputEvent::Change) {
-                    cx.notify();
-                }
-            }),
-        ];
+        let (picker, search_sub) = NetworkPicker::new(window, cx);
+        let subs = vec![cx.observe(&query, |this, _, cx| this.sync(cx)), search_sub];
         let mut this = Self {
             compose_id,
             query,
@@ -67,9 +56,7 @@ impl AssignComposeNetworks {
             rows: Vec::new(),
             initial: Vec::new(),
             reset_from: None,
-            open: None,
-            closed_at: None,
-            search,
+            picker,
             pending: false,
             _subs: subs,
         };
@@ -214,118 +201,6 @@ impl AssignComposeNetworks {
         cx.notify();
     }
 
-    /// Popover cos checkboxes das redes (`Command` + `CommandItem`).
-    fn network_picker(&self, row: usize, available: &[Network], cx: &mut Context<Self>) -> AnyElement {
-        let selected_ids = self.rows[row].network_ids.clone();
-        let open = self.open == Some(row);
-        let count = available.iter().filter(|n| selected_ids.contains(&n.network_id)).count();
-        let label = if count > 0 {
-            format!("{count} network{} selected", if count > 1 { "s" } else { "" })
-        } else {
-            "Select networks...".into()
-        };
-        let trigger = div()
-            .id(("networks-trigger", row))
-            .flex()
-            .items_center()
-            .justify_between()
-            .w_full()
-            .h_10()
-            .px_4()
-            .rounded(radius::lg())
-            .border_1()
-            .border_color(color::input())
-            .bg(color::alpha(color::input(), if open { 0.5 } else { 0.3 }))
-            .hover(|s| s.bg(color::alpha(color::input(), 0.5)))
-            .text_sm()
-            .cursor_pointer()
-            .on_click(cx.listener(move |this, _, _, cx| {
-                let just_closed = this.closed_at.is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(200));
-                this.open = if this.open == Some(row) || just_closed { None } else { Some(row) };
-                cx.notify();
-            }))
-            .child(div().text_color(color::muted_foreground()).child(label))
-            .child(icon(Lucide::ChevronsUpDown).ml_2().opacity(0.5));
-
-        let menu = open.then(|| {
-            let query = self.search.read(cx).value().to_lowercase();
-            let items = available
-                .iter()
-                .filter(|n| query.is_empty() || n.name.to_lowercase().contains(&query))
-                .enumerate()
-                .map(|(i, n)| {
-                    let is_selected = selected_ids.contains(&n.network_id);
-                    let id = n.network_id.clone();
-                    let id2 = id.clone();
-                    dropdown_menu::item(("network-item", row * 1000 + i))
-                        .py_1p5()
-                        .on_click(cx.listener(move |this, _, _, cx| this.toggle_network(row, &id, cx)))
-                        .child(
-                            Checkbox::new(("network-check", row * 1000 + i))
-                                .checked(is_selected)
-                                .on_click(cx.listener(move |this, _: &bool, _, cx| this.toggle_network(row, &id2, cx)))
-                                .mr_2(),
-                        )
-                        .child(div().truncate().child(n.name.clone()))
-                        .child(badge(BadgeVariant::Outline, n.driver.clone()).ml_2())
-                        .child(icon(Lucide::Check).ml_auto().opacity(if is_selected { 1. } else { 0. }))
-                })
-                .collect::<Vec<_>>();
-            let content = dropdown_menu::content()
-                .id(("networks-content", row))
-                .w(px(420.))
-                .p_0()
-                .on_mouse_down_out(cx.listener(|this, _, _, cx| {
-                    this.open = None;
-                    this.closed_at = Some(std::time::Instant::now());
-                    cx.notify();
-                }))
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .px_3()
-                        .border_b_1()
-                        .border_color(color::border())
-                        .child(icon(Lucide::Search).opacity(0.5))
-                        .child(div().flex_1().child(Input::new(&self.search).h_9().appearance(false).text_sm())),
-                )
-                .when(available.is_empty(), |el| {
-                    el.child(
-                        div()
-                            .py_6()
-                            .text_center()
-                            .text_sm()
-                            .text_color(color::muted_foreground())
-                            .child("No networks available on this server."),
-                    )
-                })
-                .child(
-                    div()
-                        .id(("networks-list", row))
-                        .flex()
-                        .flex_col()
-                        .p_1()
-                        .max_h(px(240.))
-                        .overflow_y_scroll()
-                        .children(items),
-                );
-            dropdown_menu::popover_below(false, content)
-        });
-
-        let selected = available.iter().filter(|n| selected_ids.contains(&n.network_id)).map(|n| {
-            badge(BadgeVariant::Secondary, n.name.clone())
-        });
-        div()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .child(div().relative().w_full().child(trigger).children(menu))
-            .when(count > 0, |el| el.child(div().flex().flex_wrap().gap_1p5().children(selected)))
-            .into_any_element()
-    }
-
     /// `ServiceRow`
     fn service_row(&self, row: usize, available: &[Network], isolated: bool, cx: &mut Context<Self>) -> Div {
         let s = &self.rows[row];
@@ -385,7 +260,23 @@ impl AssignComposeNetworks {
                         )),
                 )
             })
-            .child(self.network_picker(row, available, cx))
+            .child(
+                self.picker
+                    .render(
+                        row,
+                        available,
+                        &s.network_ids,
+                        network_picker::Options {
+                            empty: "No networks available on this server.",
+                            not_found: None,
+                            removable: false,
+                        },
+                        |this| &mut this.picker,
+                        Self::toggle_network,
+                        cx,
+                    )
+                    .gap_3(),
+            )
     }
 }
 
