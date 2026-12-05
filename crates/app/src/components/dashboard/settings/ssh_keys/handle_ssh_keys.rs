@@ -359,7 +359,7 @@ impl Render for HandleSshKeys {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{download_name, valid_private_key, valid_public_key};
 
     #[test]
     fn key_formats() {

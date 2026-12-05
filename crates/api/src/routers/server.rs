@@ -85,17 +85,6 @@ pub async fn setup_monitoring(client: &Client, server_id: &str, metrics_config: 
         .map(drop)
 }
 
-/// `server.updateBuildsConcurrency`
-pub async fn update_builds_concurrency(client: &Client, server_id: &str, builds_concurrency: u32) -> Result<()> {
-    client
-        .mutate::<_, Value>(
-            "server.updateBuildsConcurrency",
-            &json!({ "serverId": server_id, "buildsConcurrency": builds_concurrency }),
-        )
-        .await
-        .map(drop)
-}
-
 /// `server.generateConnectCommand` (pola ruta tRPC: é recente e pode non estar na API REST).
 pub async fn generate_connect_command(
     client: &Client,
