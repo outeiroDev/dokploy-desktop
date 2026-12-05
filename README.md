@@ -38,22 +38,39 @@ Regras de nomes:
   de `lucide-react` en Dokploy) e teñen prioridade sobre as de `gpui-kit` (Lucide 1.43).
   Para unha icona nova, copiala desa versión.
 
+## Primitivas canónicas
+
+Ao portar quedaron varias versións dalgunhas pezas. En código novo usa estas:
+
+| Peza                      | Usa                                                                        |
+| ------------------------- | -------------------------------------------------------------------------- |
+| Formulario                | `components/dashboard/shared/form.rs` (`label`, `description`, `message`, `item`) |
+| Select                    | `components/ui/select.rs` (`Select`, fóra de diálogos); dentro dun diálogo `components/dashboard/shared/select_field.rs` |
+| Combobox (select con busca) | `components/dashboard/shared/combobox.rs`                                |
+| Táboa                     | `components/ui/table.rs` (`Column`, `TableState` para orde e paxinación)   |
+| Card                      | `components/ui/card.rs`                                                    |
+| Confirmación              | `components/shared/dialog_action.rs` (`confirm`)                           |
+| Toast                     | `components/ui/sonner.rs` (`sonner::success`, `sonner::error`)             |
+| Carga de datos (query)    | `utils::api::call` + `utils::api::Remote<T>`; a páxina dun servizo comparte `application_query` / `compose_query` |
+| Diálogo                   | `window.open_dialog` de `gpui-kit`                                         |
+| Chamada á API             | sempre unha función de `crates/api/src/routers/<x>.rs`, nunca `client.query` dende a app |
+
 ## Estado
 
 Están todas as rutas do dashboard. As que aínda non están portadas mostran un
 `Placeholder` coas carpetas de Dokploy de onde sacalas e un botón "Abrir na web".
 
-| Portado (comprobado contra unha instancia real)                       | Pendente                                              |
+| Portado                                                                | Pendente                                              |
 | --------------------------------------------------------------------- | ----------------------------------------------------- |
 | Layout: tema escuro, sidebar co `MENU`/`isEnabled`, cabeceira, hora   | Popovers de organización, invitacións e conta          |
 | Home                                                                   | Diálogo de actualización, onboarding                   |
 | Projects: filtros, etiquetas, orde, crear/editar/borrar, env do proxecto | Import/Export de proxectos, `HandleTag`, `VaultImport` |
-| Overview (services, backups, domains, deployments + cola)             | Páxina de ambiente e de servizos (`AdvanceBreadcrumb`) |
-| Monitoring (gratuíto), Requests, Docker (8 pestanas)                  | Logs/terminal de contedores por WebSocket              |
-| Schedules, Sandboxes, Traefik File System                             | Settings                                               |
-
-Débeda técnica: `components/dashboard/docker/ui/` e `components/compat_sst/` son
-primitivas feitas en paralelo con nomes iguais ás de `components/ui`; hai que unificalas.
+| Overview (services, backups, domains, deployments + cola)             | O resto de Settings                                    |
+| Páxinas de ambiente e de servizos (aplicación, compose, bases de datos) |                                                       |
+| Monitoring (gratuíto), Requests, Docker (8 pestanas)                  |                                                       |
+| Schedules, Sandboxes, Traefik File System, Networks                   |                                                       |
+| Terminais de contedor e de servidor                                    |                                                       |
+| Settings: Web Server, Remote Servers, SSH Keys, Git, Registry, S3 Destinations, Notifications, Profile, Users, Sessions |  |
 
 Fóra de alcance: as rutas de auth (`/register`, `/invitation`, `/reset-password`…)
 e `/swagger`, porque a app autentícase con API key.
