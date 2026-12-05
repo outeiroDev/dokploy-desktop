@@ -1,9 +1,6 @@
 //! ≈ `components/dashboard/application/general/show.tsx`: tarxeta "Deploy Settings"
 //! (Deploy, Reload, Rebuild, Start/Stop, terminal, Autodeploy e Clean Cache), e
 //! debaixo `ShowProviderForm` e `ShowBuildChooseForm`.
-//!
-//! Pendente: `DockerTerminalModal` (terminal por WebSocket); "Open Terminal" abre a
-//! páxina na web mentres tanto.
 
 use dokploy_api::routers::application;
 use gpui_kit::component::tooltip::Tooltip;
@@ -13,6 +10,7 @@ use gpui_kit::*;
 use super::generic::show::ShowProviderForm;
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
 use crate::components::dashboard::application::build::show::ShowBuildChooseForm;
+use crate::components::dashboard::settings::web_server::docker_terminal_modal;
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
@@ -208,7 +206,12 @@ impl Render for ShowGeneralApplication {
         let (auto_deploy, clean_cache) = data.map_or((false, false), |d| {
             (d.auto_deploy.unwrap_or(false), d.clean_cache.unwrap_or(false))
         });
-        let web_url = format!("{}{}", api::base_url(cx), self.route.path());
+        // `<DockerTerminalModal appName serverId serviceId={applicationId}>`
+        let terminal = (
+            data.map(|d| d.app_name.clone()).unwrap_or_default(),
+            data.and_then(|d| d.server_id.clone()),
+            self.application_id.clone(),
+        );
 
         let mut buttons: Vec<AnyElement> = Vec::new();
         if can_deploy {
@@ -300,7 +303,10 @@ impl Render for ShowGeneralApplication {
                             .child(
                                 Button::new("open-terminal")
                                     .variant(Variant::Outline)
-                                    .on_click(move |_, _, cx| cx.open_url(&web_url))
+                                    .on_click(move |_, window, cx| {
+                                        let (app_name, server_id, id) = terminal.clone();
+                                        docker_terminal_modal::open(app_name, server_id, None, Some(id), window, cx)
+                                    })
                                     .child(icon(Lucide::Terminal).mr_1())
                                     .child("Open Terminal"),
                             )

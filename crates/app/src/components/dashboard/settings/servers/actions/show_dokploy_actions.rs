@@ -81,10 +81,7 @@ impl Render for ShowDokployActions {
             item(
                 "server-terminal",
                 "Terminal",
-                |_, _, cx| {
-                    // TODO(terminal): terminal_modal::open(None, window, cx)
-                    sonner::error("Terminal pending", cx);
-                },
+                |_, window, cx| crate::components::dashboard::settings::web_server::terminal_modal::open(None, window, cx),
                 cx,
             ),
             item(

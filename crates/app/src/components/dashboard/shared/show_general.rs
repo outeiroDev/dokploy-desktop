@@ -3,7 +3,6 @@
 //! Open Terminal. Tamén monta a pestana General enteira (`general_tab`).
 
 use dokploy_api::schema::ServiceKind;
-use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -13,7 +12,7 @@ use super::drawer_logs::{self, DrawerLogs};
 use super::show_external_credentials::ShowExternalCredentials;
 use super::show_internal_credentials::ShowInternalCredentials;
 use crate::components::shared::dialog_action;
-use crate::components::shared::placeholder::pending_from;
+use crate::components::dashboard::settings::web_server::docker_terminal_modal;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::{card, sonner};
@@ -232,9 +231,16 @@ fn content(glyph: Lucide, label: &'static str) -> Div {
 
 impl Render for ShowGeneralDatabase {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (kind, status) = {
+        let (kind, status, terminal) = {
             let store = self.store.read(cx);
-            (store.kind, store.data.as_ref().and_then(|d| d.application_status.clone()))
+            let data = store.data.as_ref();
+            // `<DockerTerminalModal appName serviceId={data?.<db>Id} serverId>`
+            let terminal = (
+                data.map(|d| d.app_name.clone()).unwrap_or_default(),
+                data.and_then(|d| d.server_id.clone()),
+                store.id.clone(),
+            );
+            (store.kind, data.and_then(|d| d.application_status.clone()), terminal)
         };
         // libsql non comproba permisos en Dokploy.
         let can_deploy = kind == ServiceKind::Libsql || session::session(cx).read(cx).permissions.can("deployment", "create");
@@ -305,7 +311,10 @@ impl Render for ShowGeneralDatabase {
             format!("Open a terminal to the {tip} container"),
             Button::new("terminal-db-button")
                 .variant(Variant::Outline)
-                .on_click(|_, window, cx| open_terminal_placeholder(window, cx))
+                .on_click(move |_, window, cx| {
+                    let (app_name, server_id, id) = terminal.clone();
+                    docker_terminal_modal::open(app_name, server_id, None, Some(id), window, cx)
+                })
                 .child(content(Lucide::Terminal, "Open Terminal")),
         );
 
@@ -322,15 +331,4 @@ impl Render for ShowGeneralDatabase {
                     .child(terminal),
             )
     }
-}
-
-/// `DockerTerminalModal` (`settings/web-server/docker-terminal-modal.tsx`) aínda non está
-/// portado: o botón avisa de onde sacalo.
-fn open_terminal_placeholder(window: &mut Window, cx: &mut App) {
-    window.open_dialog(cx, |dialog, _, cx| {
-        dialog
-            .w(px(512.))
-            .title(div().text_lg().font_weight(FontWeight::SEMIBOLD).child("Docker Terminal"))
-            .child(pending_from(&["dashboard/settings/web-server/docker-terminal-modal.tsx"], cx))
-    });
 }

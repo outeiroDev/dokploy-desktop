@@ -1,15 +1,17 @@
 //! ≈ `components/dashboard/settings/web-server.tsx`: tarxeta "Web Server" (menús Server,
 //! Traefik e Space, actualizacións, IP, versión e limpeza diaria de Docker).
 //!
-//! Os submódulos son `components/dashboard/settings/web-server/*` (agás o terminal, que
-//! porta outra rama).
+//! Os submódulos son `components/dashboard/settings/web-server/*`. Os terminais
+//! ([`docker_terminal_modal::open`], [`terminal_modal::open`]) úsanos tamén as páxinas de
+//! servizos e de servidores.
 
+pub mod docker_terminal_modal;
 pub mod edit_traefik_env;
-// Úsao o modal do terminal (outra rama).
-#[allow(dead_code)]
 pub mod local_server_config;
 pub mod manage_traefik_ports;
 pub mod show_modal_logs;
+pub mod terminal;
+pub mod terminal_modal;
 pub mod toggle_auto_check_updates;
 pub mod toggle_panel_port;
 pub mod update_server;

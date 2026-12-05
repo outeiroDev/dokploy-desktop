@@ -20,7 +20,7 @@ use super::{OnChange, delete_server_modal, handle_servers, setup_server, show_mo
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{self, Lucide, icon};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::card;
 use crate::globals::{color, radius};
 use crate::router::{self, Route, Settings};
 use crate::utils::session;
@@ -134,9 +134,15 @@ impl ShowServers {
                 row = row.child(with_tooltip(
                     ("tip-terminal", ix),
                     "Terminal",
-                    icon_button("server-terminal", Lucide::Terminal).on_click(|_, _, cx| {
-                        // TODO(terminal): terminal_modal::open(Some(server_id), window, cx)
-                        sonner::error("Terminal pending", cx);
+                    icon_button("server-terminal", Lucide::Terminal).on_click({
+                        let id = id.clone();
+                        move |_, window, cx| {
+                            crate::components::dashboard::settings::web_server::terminal_modal::open(
+                                Some(id.clone()),
+                                window,
+                                cx,
+                            )
+                        }
                     }),
                 ));
             }

@@ -1,7 +1,7 @@
 //! ≈ `components/dashboard/docker/show/show-containers.tsx` + `columns.tsx`.
 //!
-//! Pendente (van por WebSocket ou subida de ficheiros): View Logs, Terminal,
-//! Browse Files e Upload File amosan un aviso.
+//! Pendente (van por WebSocket ou subida de ficheiros): View Logs, Browse Files e
+//! Upload File amosan un aviso.
 
 use std::time::Duration;
 
@@ -13,6 +13,7 @@ use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::*;
 
 use crate::components::dashboard::docker::cell;
+use crate::components::dashboard::docker::terminal::docker_terminal_modal;
 use crate::components::shared::{dialog_action, json_dialog};
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Size, Variant};
@@ -128,8 +129,8 @@ impl ShowContainers {
             .ghost()
             .icon(Lucide::Ellipsis)
             .dropdown_menu(move |menu, _, _| {
-                let (id1, id2, id3, id4, id5) = (id.clone(), id.clone(), id.clone(), id.clone(), id.clone());
-                let (s2, s3, s4, s5) = (server.clone(), server.clone(), server.clone(), server.clone());
+                let (id1, id2, id3, id4, id5, id6) = (id.clone(), id.clone(), id.clone(), id.clone(), id.clone(), id.clone());
+                let (s2, s3, s4, s5, s6) = (server.clone(), server.clone(), server.clone(), server.clone(), server.clone());
                 let this = this.clone();
                 let pending = |label: &'static str| {
                     PopupMenuItem::new(label).on_click(move |_, window, cx| {
@@ -159,7 +160,9 @@ impl ShowContainers {
                         let load = async move { load.await.map(|v| v["NetworkSettings"]["Networks"].clone()) };
                         json_dialog::open(window, cx, "Container Networks", "Networks this container is attached to", load);
                     }))
-                    .item(pending("Terminal"))
+                    .item(PopupMenuItem::new("Terminal").on_click(move |_, window, cx| {
+                        docker_terminal_modal::open(id6.clone(), s6.clone(), None, window, cx)
+                    }))
                     .item(pending("Browse Files"))
                     .item(pending("Upload File"))
                     .item(PopupMenuItem::new("Remove Container").on_click(move |_, window, cx| {
