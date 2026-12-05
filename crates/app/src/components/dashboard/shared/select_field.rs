@@ -11,6 +11,29 @@ use gpui_kit::*;
 pub struct Opt {
     value: String,
     title: SharedString,
+    /// Texto no que busca o filtro (o título en minúsculas e, se cadra, algo máis).
+    search: String,
+}
+
+impl Opt {
+    pub fn new(title: impl Into<SharedString>, value: impl Into<String>) -> Self {
+        let title = title.into();
+        Self {
+            search: title.to_lowercase(),
+            title,
+            value: value.into(),
+        }
+    }
+
+    /// Engade texto extra á busca (p.ex. rexión e nome longo dunha zona horaria).
+    pub fn searchable(mut self, extra: &str) -> Self {
+        self.search = format!("{} {}", self.search, extra.to_lowercase());
+        self
+    }
+
+    pub fn value_str(&self) -> &str {
+        &self.value
+    }
 }
 
 impl SearchableListItem for Opt {
@@ -25,7 +48,7 @@ impl SearchableListItem for Opt {
     }
 
     fn matches(&self, query: &str) -> bool {
-        self.title.to_lowercase().contains(&query.to_lowercase())
+        self.search.contains(&query.to_lowercase())
     }
 }
 
@@ -35,10 +58,7 @@ pub type Event = gpui_kit::component::select::SelectEvent<Vec<Opt>>;
 fn opts<V: Into<String>, L: Into<SharedString>>(options: impl IntoIterator<Item = (V, L)>) -> Vec<Opt> {
     options
         .into_iter()
-        .map(|(value, title)| Opt {
-            value: value.into(),
-            title: title.into(),
-        })
+        .map(|(value, title)| Opt::new(title, value))
         .collect()
 }
 

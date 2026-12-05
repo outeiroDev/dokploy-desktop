@@ -11,11 +11,11 @@ use gpui_kit::*;
 
 use super::handle_schedules::{self, Target};
 use crate::components::dashboard::application::deployments::show_deployments;
-use crate::components::compat_sst::dialog_action;
+use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::compat_sst::{card, sonner};
+use crate::components::ui::{card, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -68,13 +68,17 @@ impl ShowSchedules {
         let request = api::call(cx, move |c| async move { schedule::run_manually(&c, &id).await });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
-            this.update_in(cx, |this, window, cx| {
+            this.update_in(cx, |this, _, cx| {
                 match result {
                     Ok(r) if r.status.as_deref() == Some("error") => {
-                        sonner::error("Schedule run failed, check the deployment logs", window, cx)
+                        sonner::error("Schedule run failed, check the deployment logs", cx);
                     }
-                    Ok(_) => sonner::success("Schedule run successfully", window, cx),
-                    Err(_) => sonner::error("Error running schedule", window, cx),
+                    Ok(_) => {
+                        sonner::success("Schedule run successfully", None, cx);
+                    }
+                    Err(_) => {
+                        sonner::error("Error running schedule", cx);
+                    }
                 }
                 this.running.remove(&schedule_id);
                 this.reload(cx);
@@ -90,14 +94,16 @@ impl ShowSchedules {
         let request = api::call(cx, move |c| async move { schedule::delete(&c, &schedule_id).await });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
-            this.update_in(cx, |this, window, cx| {
+            this.update_in(cx, |this, _, cx| {
                 this.deleting = false;
                 match result {
                     Ok(()) => {
-                        sonner::success("Schedule deleted successfully", window, cx);
+                        sonner::success("Schedule deleted successfully", None, cx);
                         this.reload(cx);
                     }
-                    Err(_) => sonner::error("Error deleting schedule", window, cx),
+                    Err(_) => {
+                        sonner::error("Error deleting schedule", cx);
+                    }
                 }
                 cx.notify();
             })
@@ -172,15 +178,14 @@ impl ShowSchedules {
             .disabled(self.deleting)
             .on_click(move |_, window, cx| {
                 let (this, id) = (this.clone(), id.clone());
-                dialog_action::confirm(
+                dialog_action::confirm_destructive(
+                    window,
+                    cx,
                     "Delete Schedule",
                     "Are you sure you want to delete this schedule?",
-                    true,
                     move |window, cx| {
                         this.update(cx, |this, cx| this.delete(id.clone(), window, cx)).ok();
                     },
-                    window,
-                    cx,
                 );
             })
             .child(crate::components::ui::icon::trash_2().text_color(color::primary()));
@@ -361,7 +366,7 @@ impl Render for ShowSchedules {
             .bg(color::background())
             .min_h(viewport.height * 0.5)
             .child(
-                card::header()
+                card::card_header()
                     .flex_row()
                     .flex_wrap()
                     .items_center()
@@ -372,13 +377,13 @@ impl Render for ShowSchedules {
                             .flex()
                             .flex_col()
                             .gap_1()
-                            .child(card::title("Scheduled Tasks"))
+                            .child(card::title_xl("Scheduled Tasks"))
                             .child(card::description(
                                 "Schedule tasks to run automatically at specified intervals.",
                             )),
                     )
                     .when(has_schedules, |el| el.child(self.add_button("add-schedule", cx))),
             )
-            .child(card::content().child(body))
+            .child(card::card_content().child(body))
     }
 }

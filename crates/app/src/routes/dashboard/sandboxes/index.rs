@@ -7,8 +7,8 @@ use gpui_kit::*;
 
 use crate::components::dashboard::sandbox::add_sandbox;
 use crate::components::dashboard::sandbox::show_sandboxes::ShowSandboxes;
-use crate::components::compat_sst::server_filter::ServerFilter;
-use crate::components::compat_sst::card;
+use crate::components::shared::server_filter::ServerFilter;
+use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::color;
 use crate::utils::session;
@@ -41,12 +41,11 @@ impl SandboxesPage {
 impl Render for SandboxesPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let can_create = session::session(cx).read(cx).permissions.can("sandbox", "create");
-        div().pb_10().child(card::page(
-            div()
+        div().pb_10().child(card::page_shell(div()
                 .flex()
                 .flex_col()
                 .child(
-                    card::header()
+                    card::card_header()
                         .flex_row()
                         .flex_wrap()
                         .justify_between()
@@ -57,7 +56,7 @@ impl Render for SandboxesPage {
                                 .flex()
                                 .flex_col()
                                 .gap_1()
-                                .child(card::title(
+                                .child(card::title_xl(
                                     div()
                                         .flex()
                                         .items_center()
@@ -76,7 +75,6 @@ impl Render for SandboxesPage {
                         .border_t_1()
                         .border_color(color::border())
                         .child(self.list.clone()),
-                ),
-        ))
+                )).w_full())
     }
 }

@@ -13,7 +13,7 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::compat_sst::select::SelectOption as Opt;
+use crate::components::dashboard::shared::select_field::Opt;
 use crate::components::dashboard::application::domains::columns::icon_badge;
 use crate::components::dashboard::application::domains::compose_services::{self, ComposeServices, api_message};
 use crate::components::dashboard::application::schedules::handle_schedules::COMMON_CRON_EXPRESSIONS;

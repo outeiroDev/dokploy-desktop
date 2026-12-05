@@ -20,8 +20,8 @@ use super::timezones::{TIMEZONES, timezone_label};
 use crate::components::dashboard::application::domains::compose_services::ComposeServices;
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::compat_sst::select::SelectOption as Opt;
-use crate::components::compat_sst::sonner;
+use crate::components::dashboard::shared::select_field::Opt;
+use crate::components::ui::sonner;
 use crate::globals::color;
 use crate::utils::api;
 
@@ -306,11 +306,13 @@ impl HandleSchedules {
                 match result {
                     Ok(()) => {
                         let verb = if editing { "updated" } else { "created" };
-                        sonner::success(format!("Schedule {verb} successfully"), window, cx);
+                        sonner::success(format!("Schedule {verb} successfully"), None, cx);
                         (this.on_saved)(window, cx);
                         window.close_dialog(cx);
                     }
-                    Err(err) => sonner::error(err.to_string(), window, cx),
+                    Err(err) => {
+                        sonner::error(err.to_string(), cx);
+                    }
                 }
                 cx.notify();
             })

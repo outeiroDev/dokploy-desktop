@@ -1,6 +1,8 @@
 //! ≈ `components/shared/server-filter.tsx`: selector "Viewing server" (Dokploy Server
 //! ou un servidor remoto). As páxinas que o usan reciben `ServerFilterEvent::Changed`.
 
+use std::rc::Rc;
+
 use dokploy_api::routers::server;
 use dokploy_api::schema::docker::ServerSummary;
 use gpui_kit::prelude::FluentBuilder as _;
@@ -166,5 +168,67 @@ impl Render for ServerFilter {
                     this.update(cx, |this, cx| this.set(value, cx)).ok();
                 }))
             })
+    }
+}
+
+/// Contido que depende do servidor: recibe `None` para o servidor de Dokploy.
+pub type Build = Rc<dyn Fn(Option<String>, &mut Window, &mut App) -> AnyView>;
+
+impl ServerFilter {
+    /// Hai servidores remotos (se non, o selector non se pinta).
+    pub fn has_servers(&self) -> bool {
+        self.servers.as_ref().is_some_and(|s| !s.is_empty())
+    }
+
+    /// Páxina co selector enriba e o contido de `build` debaixo, que se volve montar ao
+    /// cambiar de servidor (o `key` de React). Para as páxinas sen `?serverId=` na ruta.
+    pub fn view(build: Build, window: &mut Window, cx: &mut App) -> AnyView {
+        cx.new(|cx| ServerScoped::new(build, window, cx)).into()
+    }
+}
+
+struct ServerScoped {
+    filter: Entity<ServerFilter>,
+    build: Build,
+    server_id: Option<String>,
+    child: Option<AnyView>,
+    _filter: Subscription,
+}
+
+impl ServerScoped {
+    fn new(build: Build, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let filter = cx.new(|cx| ServerFilter::new(None, cx));
+        let _filter = cx.subscribe_in(&filter, window, |this, _, ev: &ServerFilterEvent, window, cx| {
+            let ServerFilterEvent::Changed(server_id) = ev;
+            if this.child.is_none() || *server_id != this.server_id {
+                this.server_id = server_id.clone();
+                this.child = Some((this.build)(this.server_id.clone(), window, cx));
+                cx.notify();
+            }
+        });
+        Self {
+            filter,
+            build,
+            server_id: None,
+            child: None,
+            _filter,
+        }
+    }
+}
+
+impl Render for ServerScoped {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let filter = self.filter.read(cx);
+        if let Some(blocking) = filter.blocking_state(cx) {
+            return div().w_full().child(blocking);
+        }
+        let has_servers = filter.has_servers();
+        div()
+            .flex()
+            .flex_col()
+            .gap_4()
+            .w_full()
+            .when(has_servers, |el| el.child(self.filter.clone()))
+            .children(self.child.clone())
     }
 }

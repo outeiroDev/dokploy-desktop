@@ -9,8 +9,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::show_traefik_file::ShowTraefikFile;
-use crate::components::compat_sst::alert_block::{AlertType, alert_block};
-use crate::components::compat_sst::card;
+use crate::components::shared::alert_block::{AlertType, alert_block};
+use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::{color, radius};
 use crate::utils::api;
@@ -231,13 +231,12 @@ impl Render for ShowTraefikSystem {
                 .into_any_element()
         };
 
-        div().w_full().child(card::page(
-            div()
+        div().w_full().child(card::page_shell(div()
                 .flex()
                 .flex_col()
                 .child(
-                    card::header()
-                        .child(card::title(
+                    card::card_header()
+                        .child(card::title_xl(
                             div()
                                 .flex()
                                 .items_center()
@@ -253,7 +252,6 @@ impl Render for ShowTraefikSystem {
                             "Adding invalid configuration to existing files, can break your Traefik instance, preventing access to your applications.",
                         )),
                 )
-                .child(div().py_8().px_6().border_t_1().border_color(color::border()).child(body)),
-        ))
+                .child(div().py_8().px_6().border_t_1().border_color(color::border()).child(body))).w_full())
     }
 }

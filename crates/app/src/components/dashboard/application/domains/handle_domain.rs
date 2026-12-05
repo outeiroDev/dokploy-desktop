@@ -16,7 +16,7 @@ use gpui_kit::*;
 
 use super::compose_services::{ComposeServices, api_message};
 use super::redeploy_hint::{COMPOSE_REDEPLOY_TOAST, compose_redeploy_alert};
-use crate::components::compat_sst::select::SelectOption as Opt;
+use crate::components::dashboard::shared::select_field::Opt;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Variant};

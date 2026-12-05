@@ -14,7 +14,7 @@ use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::compat_sst::select::SelectOption as Opt;
+use crate::components::dashboard::shared::select_field::Opt;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::drawer_logs::{self, DrawerLogs};
 use crate::components::ui::button::{Button, Variant};

@@ -11,7 +11,7 @@ use gpui_kit::*;
 use serde_json::Value;
 
 use crate::components::ui::button::{Button, Size, Variant};
-use crate::components::compat_sst::card;
+use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::{color, radius};
 use crate::utils::api;
@@ -227,7 +227,7 @@ impl Render for SandboxConsole {
         card::card()
             .bg(color::background())
             .child(
-                card::header()
+                card::card_header()
                     .flex_row()
                     .items_center()
                     .justify_between()
@@ -262,7 +262,7 @@ impl Render for SandboxConsole {
                     ),
             )
             .child(
-                card::content()
+                card::card_content()
                     .flex()
                     .flex_col()
                     .gap_3()

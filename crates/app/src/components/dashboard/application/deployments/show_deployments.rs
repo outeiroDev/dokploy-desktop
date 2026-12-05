@@ -6,21 +6,29 @@
 //!   `deployments`), sen accións de build (schedules, backups...).
 
 use std::collections::HashSet;
+use std::time::Duration;
 
-use dokploy_api::routers::deployment;
+use dokploy_api::routers::{deployment, rollback};
+use dokploy_api::schema::ServiceKind;
+use dokploy_api::schema::deployment::ServiceDeployment;
 use gpui_kit::component::WindowExt as _;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
+use super::{cancel_queues, clear_deployments, kill_build, refresh_token};
 use crate::components::dashboard::application::deployments::show_deployment;
-use crate::components::compat_sst::date_tooltip::date_tooltip;
-use crate::components::compat_sst::dialog_action;
+use crate::components::dashboard::application::rollbacks::show_rollback_settings;
+use crate::components::shared::alert_block::{AlertType, alert_block};
+use crate::components::shared::date_tooltip::date_tooltip;
+use crate::components::shared::dialog_action;
+use crate::components::shared::status_tooltip::status_tooltip;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::compat_sst::{card, sonner};
+use crate::components::ui::{card, sonner};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::{api, session};
 
 /// `formatDuration(seconds)`
 pub fn format_duration(seconds: i64) -> String {
@@ -87,11 +95,11 @@ impl StaticDeployments {
                 match result {
                     Ok(()) => {
                         this.deployments.retain(|d| d.deployment_id != deployment_id);
-                        sonner::success("Deployment deleted successfully", window, cx);
+                        sonner::success("Deployment deleted successfully", None, cx);
                         (this.on_changed)(window, cx);
                     }
                     Err(_) => {
-                        sonner::error("Error deleting deployment", window, cx);
+                        sonner::error("Error deleting deployment", cx);
                     }
                 }
                 cx.notify();
@@ -173,7 +181,7 @@ impl Render for StaticDeployments {
                                 .items_center()
                                 .gap_2()
                                 .text_sm()
-                                .child(date_tooltip(("deployment-date", index), d.created_at.unwrap_or_default()))
+                                .child(date_tooltip(("deployment-date", index), "", d.created_at.unwrap_or_default()))
                                 .when_some(duration, |el, duration| {
                                     el.child(
                                         badge(BadgeVariant::Outline, duration)
@@ -207,16 +215,15 @@ impl Render for StaticDeployments {
                                             .on_click(move |_, window, cx| {
                                                 let (entity, id) = (entity.clone(), id.clone());
                                                 dialog_action::confirm(
+                                                    window,
+                                                    cx,
                                                     "Delete Deployment",
                                                     "Are you sure you want to delete this deployment? This action cannot be undone.",
-                                                    false,
                                                     move |window, cx| {
                                                         entity
                                                             .update(cx, |this, cx| this.remove(id.clone(), window, cx))
                                                             .ok();
                                                     },
-                                                    window,
-                                                    cx,
                                                 );
                                             })
                                             .child("Delete")
@@ -232,15 +239,15 @@ impl Render for StaticDeployments {
             .flex()
             .flex_col()
             .child(
-                card::header()
-                    .child(card::title("Deployments"))
+                card::card_header()
+                    .child(card::title_xl("Deployments"))
                     .child(card::description(format!(
                         "See the last 10 deployments for this {}",
                         self.kind
                     ))),
             )
             .child(
-                card::content()
+                card::card_content()
                     .flex()
                     .flex_col()
                     .gap_4()
@@ -277,22 +284,6 @@ fn capitalize(s: &str) -> String {
 }
 
 // --- `ShowDeployments` (tarxeta completa) ---
-
-use std::time::Duration;
-
-use dokploy_api::routers::rollback;
-use dokploy_api::schema::ServiceKind;
-use dokploy_api::schema::deployment::ServiceDeployment;
-use gpui_kit::component::tooltip::Tooltip;
-
-use super::{cancel_queues, clear_deployments, kill_build, refresh_token};
-use crate::components::dashboard::application::rollbacks::show_rollback_settings;
-use crate::components::shared::alert_block::{AlertType, alert_block};
-use crate::components::shared::dialog_action as confirm_action;
-use crate::components::shared::status_tooltip::status_tooltip;
-use crate::components::ui::card as ui_card;
-use crate::components::ui::sonner as toast;
-use crate::utils::session;
 
 const MAX_DESCRIPTION_LENGTH: usize = 200;
 
@@ -404,10 +395,10 @@ impl ShowDeployments {
                 done(this);
                 match result {
                     Ok(()) => {
-                        toast::success(ok, None, cx);
+                        sonner::success(ok, None, cx);
                     }
                     Err(e) => {
-                        toast::error(err.map_or_else(|| format!("{e:#}"), str::to_string), cx);
+                        sonner::error(err.map_or_else(|| format!("{e:#}"), str::to_string), cx);
                     }
                 }
                 cx.notify();
@@ -431,10 +422,10 @@ impl ShowDeployments {
                         if let Some(list) = this.deployments.as_mut() {
                             list.retain(|d| d.deployment_id != deployment_id);
                         }
-                        toast::success("Deployment deleted successfully", None, cx);
+                        sonner::success("Deployment deleted successfully", None, cx);
                     }
                     Err(_) => {
-                        toast::error("Error deleting deployment", cx);
+                        sonner::error("Error deleting deployment", cx);
                     }
                 }
                 cx.notify();
@@ -497,10 +488,10 @@ impl ShowDeployments {
                 this.busy.remove(action);
                 match result {
                     Ok(()) => {
-                        toast::success(ok, None, cx);
+                        sonner::success(ok, None, cx);
                     }
                     Err(e) => {
-                        toast::error(format!("{e:#}"), cx);
+                        sonner::error(format!("{e:#}"), cx);
                     }
                 }
                 cx.notify();
@@ -546,7 +537,7 @@ impl ShowDeployments {
                     .loading(self.killing)
                     .on_click(move |_, window, cx| {
                         let (entity, id) = (entity.clone(), id.clone());
-                        confirm_action::confirm(
+                        dialog_action::confirm(
                             window,
                             cx,
                             "Kill Process",
@@ -583,7 +574,7 @@ impl ShowDeployments {
                     .loading(self.removing.contains(&d.deployment_id))
                     .on_click(move |_, window, cx| {
                         let (entity, id) = (entity.clone(), id.clone());
-                        confirm_action::confirm(
+                        dialog_action::confirm(
                             window,
                             cx,
                             "Delete Deployment",
@@ -607,7 +598,7 @@ impl ShowDeployments {
                     .loading(self.rolling_back)
                     .on_click(move |_, window, cx| {
                         let (entity, rollback_id) = (entity.clone(), rb.rollback_id.clone());
-                        confirm_action::confirm(
+                        dialog_action::confirm(
                             window,
                             cx,
                             "Rollback to this deployment",
@@ -790,7 +781,7 @@ impl Render for ShowDeployments {
             }
         }
 
-        ui_card::card()
+        card::card()
             .bg(color::background())
             .border_color(transparent_black())
             .child(
@@ -807,12 +798,12 @@ impl Render for ShowDeployments {
                             .flex_col()
                             .gap_2()
                             .child(div().text_xl().font_weight(FontWeight::MEDIUM).child("Deployments"))
-                            .child(ui_card::description(format!("See the last 10 deployments for this {}", self.kind))),
+                            .child(card::description(format!("See the last 10 deployments for this {}", self.kind))),
                     )
                     .child(div().flex().flex_wrap().items_center().gap_2().children(header_actions)),
             )
             .child(
-                ui_card::card_content()
+                card::card_content()
                     .flex()
                     .flex_col()
                     .gap_4()
@@ -862,7 +853,7 @@ impl Render for ShowDeployments {
                                                 .cursor_pointer()
                                                 .on_click(move |_, _, cx| {
                                                     cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()));
-                                                    toast::success("Copied to clipboard.", None, cx);
+                                                    sonner::success("Copied to clipboard.", None, cx);
                                                 })
                                                 .tooltip(|window, cx| Tooltip::new("Copy webhook URL to clipboard").build(window, cx))
                                                 .child(
@@ -894,10 +885,10 @@ impl ShowDeployments {
             cx.update(|window, cx| match result {
                 Ok(()) => {
                     on_done(window, cx);
-                    toast::success("Refresh updated", None, cx);
+                    sonner::success("Refresh updated", None, cx);
                 }
                 Err(_) => {
-                    toast::error("Error updating the refresh token", cx);
+                    sonner::error("Error updating the refresh token", cx);
                 }
             })
             .ok();

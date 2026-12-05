@@ -5,7 +5,6 @@
 //! - `shared/`    ≈ `components/shared`
 //! - `ui/`        ≈ `components/ui` (shadcn)
 
-pub mod compat_sst;
 pub mod dashboard;
 pub mod icons;
 pub mod layouts;

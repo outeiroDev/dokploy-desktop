@@ -9,11 +9,11 @@ use gpui_kit::component::select::{Select, SelectState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::compat_sst::alert_block::{AlertType, alert_block};
+use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::compat_sst::select::SelectOption as Opt;
-use crate::components::compat_sst::sonner;
+use crate::components::dashboard::shared::select_field::Opt;
+use crate::components::ui::sonner;
 use crate::globals::{color, radius};
 use crate::router::{self, Route};
 use crate::utils::{api, session};
@@ -260,13 +260,13 @@ impl AddSandbox {
                 this.pending = false;
                 match result {
                     Ok(created) => {
-                        sonner::success("Sandbox created", window, cx);
+                        sonner::success("Sandbox created", None, cx);
                         window.close_dialog(cx);
                         router::navigate(Route::Sandbox { sandbox_id: created.sandbox_id }, window, cx);
                     }
                     Err(err) => {
                         this.error = Some(err.to_string());
-                        sonner::error("Error creating the sandbox", window, cx);
+                        sonner::error("Error creating the sandbox", cx);
                     }
                 }
                 cx.notify();

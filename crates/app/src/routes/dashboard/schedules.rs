@@ -10,8 +10,8 @@ use gpui_kit::*;
 
 use crate::components::dashboard::application::schedules::handle_schedules::Target;
 use crate::components::dashboard::application::schedules::show_schedules::ShowSchedules;
-use crate::components::compat_sst::server_filter::ServerFilter;
-use crate::components::compat_sst::card;
+use crate::components::shared::server_filter::ServerFilter;
+use crate::components::ui::card;
 use crate::globals::color;
 
 pub fn page(window: &mut Window, cx: &mut App) -> AnyView {

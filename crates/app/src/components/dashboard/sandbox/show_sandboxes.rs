@@ -10,11 +10,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::sandbox_status_badge::sandbox_status_badge;
-use crate::components::compat_sst::date_tooltip::date_tooltip;
-use crate::components::compat_sst::dialog_action;
+use crate::components::shared::date_tooltip::date_tooltip;
+use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::compat_sst::{sonner, table};
+use crate::components::ui::{sonner, table};
 use crate::globals::{color, radius};
 use crate::router::{self, Route};
 use crate::utils::date::format_distance_to_now;
@@ -104,12 +104,14 @@ impl ShowSandboxes {
         let request = api::call(cx, move |c| async move { sandbox::kill(&c, &sandbox_id).await });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
-            this.update_in(cx, |this, window, cx| match result {
+            this.update_in(cx, |this, _, cx| match result {
                 Ok(()) => {
-                    sonner::success("Sandbox killed", window, cx);
+                    sonner::success("Sandbox killed", None, cx);
                     this.reload(cx);
                 }
-                Err(_) => sonner::error("Error killing the sandbox", window, cx),
+                Err(_) => {
+                    sonner::error("Error killing the sandbox", cx);
+                }
             })
             .ok();
         })
@@ -175,7 +177,7 @@ impl Render for ShowSandboxes {
                     .border_b_1()
                     .border_color(color::border())
                     .children(header.iter().enumerate().map(|(ix, h)| {
-                        let head = table::head(*h);
+                        let head = table::head().child(*h);
                         col(ix, if ix == 6 { head.justify_end() } else { head })
                     })),
             )
@@ -183,39 +185,40 @@ impl Render for ShowSandboxes {
                 let route = Route::Sandbox { sandbox_id: s.sandbox_id.clone() };
                 let (id, name) = (s.sandbox_id.clone(), s.name.clone());
                 let this = this.clone();
-                table::row()
+                div()
+                    .flex()
+                    .w_full()
+                    .border_b_1()
+                    .border_color(color::border())
+                    .hover(|s| s.bg(color::alpha(color::muted(), 0.5)))
                     .when(i + 1 == sandboxes.len(), |el| el.border_b_0())
                     .child(col(
                         0,
-                        table::cell(
-                            div()
+                        table::cell().whitespace_nowrap().min_w_0().child(div()
                                 .id(("sandbox-link", i))
                                 .truncate()
                                 .font_weight(FontWeight::MEDIUM)
                                 .cursor_pointer()
                                 .hover(|s| s.underline())
                                 .on_click(move |_, window, cx| router::navigate(route.clone(), window, cx))
-                                .child(s.name.clone()),
-                        ),
+                                .child(s.name.clone())),
                     ))
                     .child(col(
                         1,
-                        table::cell(div().truncate().font_family("monospace").text_xs().child(s.image.clone())),
+                        table::cell().whitespace_nowrap().min_w_0().child(div().truncate().font_family("monospace").text_xs().child(s.image.clone())),
                     ))
-                    .child(col(2, table::cell(sandbox_status_badge(&s.status))))
-                    .child(col(3, table::cell(format!("{} vCPU / {} MB", s.cpu, s.memory_mb))))
+                    .child(col(2, table::cell().whitespace_nowrap().min_w_0().child(sandbox_status_badge(&s.status))))
+                    .child(col(3, table::cell().whitespace_nowrap().min_w_0().child(format!("{} vCPU / {} MB", s.cpu, s.memory_mb))))
                     .child(col(
                         4,
-                        table::cell(
-                            div()
+                        table::cell().whitespace_nowrap().min_w_0().child(div()
                                 .text_color(color::muted_foreground())
-                                .child(format_expires_in(s.expires_at, &s.status)),
-                        ),
+                                .child(format_expires_in(s.expires_at, &s.status))),
                     ))
-                    .child(col(5, table::cell(date_tooltip(("sandbox-created", i), s.created_at))))
+                    .child(col(5, table::cell().whitespace_nowrap().min_w_0().child(date_tooltip(("sandbox-created", i), "", s.created_at))))
                     .child(col(
                         6,
-                        table::cell(div().when(s.status == "running" && can_kill, |el| {
+                        table::cell().whitespace_nowrap().min_w_0().child(div().when(s.status == "running" && can_kill, |el| {
                             el.child(
                                 Button::new(("sandbox-kill", i))
                                     .variant(Variant::Ghost)
@@ -223,14 +226,13 @@ impl Render for ShowSandboxes {
                                     .on_click(move |_, window, cx| {
                                         let (this, id) = (this.clone(), id.clone());
                                         dialog_action::confirm(
+                                            window,
+                                            cx,
                                             "Kill sandbox",
                                             format!("The container for \"{name}\" will be stopped and removed."),
-                                            false,
                                             move |window, cx| {
                                                 this.update(cx, |this, cx| this.kill(id.clone(), window, cx)).ok();
                                             },
-                                            window,
-                                            cx,
                                         );
                                     })
                                     .child(crate::components::ui::icon::trash_2().text_color(color::destructive())),

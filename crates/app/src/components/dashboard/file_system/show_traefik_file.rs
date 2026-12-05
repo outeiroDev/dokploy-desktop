@@ -7,10 +7,10 @@ use gpui_kit::component::input::{Editor, EditorState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::compat_sst::alert_block::{AlertType, alert_block};
+use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::compat_sst::sonner;
+use crate::components::ui::sonner;
 use crate::globals::color;
 use crate::utils::api;
 
@@ -122,12 +122,12 @@ impl ShowTraefikFile {
                 this.pending = false;
                 match result {
                     Ok(()) => {
-                        sonner::success("Traefik config Updated", window, cx);
+                        sonner::success("Traefik config Updated", None, cx);
                         this.refetch(window, cx);
                     }
                     Err(err) => {
                         this.api_error = Some(format!("{err:#}"));
-                        sonner::error("Error updating the Traefik config", window, cx);
+                        sonner::error("Error updating the Traefik config", cx);
                     }
                 }
                 cx.notify();

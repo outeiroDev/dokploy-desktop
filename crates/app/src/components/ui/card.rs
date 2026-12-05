@@ -47,6 +47,11 @@ pub fn card_title(text: impl Into<SharedString>) -> Div {
     div().text_base().font_weight(FontWeight::MEDIUM).child(text.into())
 }
 
+/// `<CardTitle className="text-xl">`: o título das tarxetas de páxina do dashboard.
+pub fn title_xl(text: impl IntoElement) -> Div {
+    div().text_xl().font_weight(FontWeight::MEDIUM).child(text)
+}
+
 /// `CardContent`: `p-6 pt-0`.
 pub fn card_content() -> Div {
     div().p_6().pt_0()

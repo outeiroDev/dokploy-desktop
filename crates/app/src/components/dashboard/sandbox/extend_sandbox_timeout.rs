@@ -9,7 +9,7 @@ use gpui_kit::*;
 
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::compat_sst::sonner;
+use crate::components::ui::sonner;
 use crate::globals::color;
 use crate::utils::api;
 
@@ -82,11 +82,13 @@ impl ExtendSandboxTimeout {
                 this.pending = false;
                 match result {
                     Ok(()) => {
-                        sonner::success("Timeout updated", window, cx);
+                        sonner::success("Timeout updated", None, cx);
                         (this.on_saved)(window, cx);
                         window.close_dialog(cx);
                     }
-                    Err(_) => sonner::error("Error updating the timeout", window, cx),
+                    Err(_) => {
+                        sonner::error("Error updating the timeout", cx);
+                    }
                 }
                 cx.notify();
             })

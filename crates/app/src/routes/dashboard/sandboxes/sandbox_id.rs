@@ -12,12 +12,12 @@ use crate::components::dashboard::sandbox::extend_sandbox_timeout;
 use crate::components::dashboard::sandbox::sandbox_console::SandboxConsole;
 use crate::components::dashboard::sandbox::sandbox_status_badge::sandbox_status_badge;
 use crate::components::dashboard::sandbox::show_sandboxes::format_expires_in;
-use crate::components::compat_sst::date_tooltip::date_tooltip;
-use crate::components::compat_sst::dialog_action;
+use crate::components::shared::date_tooltip::date_tooltip;
+use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::compat_sst::{card, sonner};
+use crate::components::ui::{card, sonner};
 use crate::globals::color;
 use crate::router::{self, Route};
 use crate::utils::{api, session};
@@ -84,14 +84,16 @@ impl SandboxPage {
         let request = api::call(cx, move |c| async move { sandbox::kill(&c, &id).await });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
-            this.update_in(cx, |this, window, cx| {
+            this.update_in(cx, |this, _, cx| {
                 this.killing = false;
                 match result {
                     Ok(()) => {
-                        sonner::success("Sandbox killed", window, cx);
+                        sonner::success("Sandbox killed", None, cx);
                         this.refetch(cx);
                     }
-                    Err(_) => sonner::error("Error killing the sandbox", window, cx),
+                    Err(_) => {
+                        sonner::error("Error killing the sandbox", cx);
+                    }
                 }
                 cx.notify();
             })
@@ -107,10 +109,12 @@ impl SandboxPage {
             let result = request.await;
             this.update_in(cx, |_, window, cx| match result {
                 Ok(()) => {
-                    sonner::success("Sandbox deleted", window, cx);
+                    sonner::success("Sandbox deleted", None, cx);
                     router::navigate(Route::Sandboxes, window, cx);
                 }
-                Err(_) => sonner::error("Error deleting the sandbox", window, cx),
+                Err(_) => {
+                    sonner::error("Error deleting the sandbox", cx);
+                }
             })
             .ok();
         })
@@ -138,7 +142,7 @@ impl Render for SandboxPage {
         let this = cx.entity().downgrade();
         let dash = || "—".to_string();
 
-        let header = card::header()
+        let header = card::card_header()
             .flex_row()
             .flex_wrap()
             .justify_between()
@@ -149,7 +153,7 @@ impl Render for SandboxPage {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(card::title(
+                    .child(card::title_xl(
                         div()
                             .flex()
                             .items_center()
@@ -208,14 +212,13 @@ impl Render for SandboxPage {
                                             .on_click(move |_, window, cx| {
                                                 let this = this.clone();
                                                 dialog_action::confirm(
+                                                    window,
+                                                    cx,
                                                     "Kill sandbox",
                                                     "The container will be stopped and removed. Files inside it are lost.",
-                                                    false,
                                                     move |window, cx| {
                                                         this.update(cx, |this, cx| this.kill(window, cx)).ok();
                                                     },
-                                                    window,
-                                                    cx,
                                                 );
                                             })
                                             .child(icon(Lucide::Skull))
@@ -231,14 +234,13 @@ impl Render for SandboxPage {
                                         .on_click(move |_, window, cx| {
                                             let this = this.clone();
                                             dialog_action::confirm(
+                                                window,
+                                                cx,
                                                 "Delete sandbox",
                                                 "Removes the sandbox record (and its container if still running).",
-                                                false,
                                                 move |window, cx| {
                                                     this.update(cx, |this, cx| this.remove(window, cx)).ok();
                                                 },
-                                                window,
-                                                cx,
                                             );
                                         })
                                         .child(crate::components::ui::icon::trash_2().text_color(color::destructive())),
@@ -266,14 +268,14 @@ impl Render for SandboxPage {
             field(
                 "Hard limit",
                 match d.and_then(|d| d.deadline_at) {
-                    Some(at) => date_tooltip("sandbox-deadline", at).into_any_element(),
+                    Some(at) => date_tooltip("sandbox-deadline", "", at).into_any_element(),
                     None => dash().into_any_element(),
                 },
             ),
             field(
                 "Created",
                 match d {
-                    Some(d) => date_tooltip("sandbox-created", d.created_at).into_any_element(),
+                    Some(d) => date_tooltip("sandbox-created", "", d.created_at).into_any_element(),
                     None => dash().into_any_element(),
                 },
             ),
@@ -298,8 +300,7 @@ impl Render for SandboxPage {
             rows.push(div().flex().gap_6().children(row));
         }
 
-        div().pb_10().child(card::page(
-            div().flex().flex_col().child(header).child(
+        div().pb_10().child(card::page_shell(div().flex().flex_col().child(header).child(
                 div()
                     .flex()
                     .flex_col()
@@ -311,11 +312,10 @@ impl Render for SandboxPage {
                     .child(
                         card::card()
                             .bg(color::background())
-                            .child(card::header().child(card::title("Details")))
-                            .child(card::content().flex().flex_col().gap_6().children(rows)),
+                            .child(card::card_header().child(card::title_xl("Details")))
+                            .child(card::card_content().flex().flex_col().gap_6().children(rows)),
                     )
                     .when(can_create, |el| el.child(self.console.clone())),
-            ),
-        ))
+            )).w_full())
     }
 }
