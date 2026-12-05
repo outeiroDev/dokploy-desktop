@@ -20,6 +20,7 @@ pub mod mongo;
 pub mod mounts;
 pub mod mysql;
 pub mod network;
+pub mod notification;
 pub mod organization;
 pub mod overview;
 pub mod patch;

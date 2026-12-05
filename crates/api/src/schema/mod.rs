@@ -14,6 +14,7 @@ pub mod environment;
 pub mod high_availability;
 pub mod monitoring;
 pub mod mount;
+pub mod notification;
 pub mod organization;
 pub mod overview;
 pub mod patch;
