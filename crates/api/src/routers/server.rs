@@ -32,3 +32,8 @@ pub async fn enable_docker_cleanup(client: &Client, server_id: &str) -> Result<b
     let server: serde_json::Value = client.query_with("server.one", &[("serverId", server_id)]).await?;
     Ok(server.get("enableDockerCleanup").and_then(serde_json::Value::as_bool).unwrap_or(false))
 }
+
+/// `server.allForPermissions` (precisa licenza enterprise).
+pub async fn all_for_permissions(client: &Client) -> Result<Vec<crate::schema::organization::ServerForPermissions>> {
+    client.query("server.allForPermissions").await
+}

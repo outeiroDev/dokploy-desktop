@@ -2,9 +2,8 @@
 
 use gpui_kit::*;
 
-use crate::components::shared::placeholder::Placeholder;
-use crate::router::{Route, Settings};
+use crate::components::dashboard::settings::sessions::show_sessions::ShowSessions;
 
-pub fn page(_: &mut Window, cx: &mut App) -> AnyView {
-    Placeholder::view(Route::Settings(Settings::Sessions), &["dashboard/settings/sessions"], cx)
+pub fn page(window: &mut Window, cx: &mut App) -> AnyView {
+    cx.new(|cx| ShowSessions::new(window, cx)).into()
 }

@@ -113,3 +113,8 @@ pub async fn duplicate(client: &Client, input: &DuplicateProject) -> Result<Dupl
     let value: Value = client.mutate("project.duplicate", input).await?;
     Ok(serde_json::from_value(value).unwrap_or_default())
 }
+
+/// `project.allForPermissions`: toda a árbore proxecto → ambiente → servizos (diálogo de permisos).
+pub async fn all_for_permissions(client: &Client) -> Result<Vec<crate::schema::organization::ProjectForPermissions>> {
+    client.query("project.allForPermissions").await
+}
