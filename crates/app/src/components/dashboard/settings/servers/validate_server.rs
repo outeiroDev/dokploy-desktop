@@ -6,7 +6,8 @@ use dokploy_api::schema::server::{ServerValidation, ToolStatus};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::ui::{self, fetch, status_row};
+use super::gpu_support::{section, status_row};
+use super::ui::{self, fetch};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::card;
@@ -57,12 +58,14 @@ impl ValidateServer {
     }
 }
 
+/// `description || (isEnabled ? "Installed" : "Not Installed")`
 fn tool(label: &'static str, t: &ToolStatus) -> Div {
-    status_row(label, t.enabled, t.enabled.then(|| format!("Installed: {}", t.version)))
+    let description = if t.enabled { format!("Installed: {}", t.version) } else { "Not Installed".into() };
+    status_row(label, t.enabled, description)
 }
 
 fn flag(label: &'static str, ok: bool, yes: &str, no: &str) -> Div {
-    status_row(label, ok, Some(if ok { yes } else { no }.to_string()))
+    status_row(label, ok, if ok { yes } else { no }.to_string())
 }
 
 impl Render for ValidateServer {
@@ -96,14 +99,12 @@ impl Render for ValidateServer {
             rows.push(status_row(
                 "Privilege Mode",
                 mode == "root" || mode == "sudo",
-                Some(
-                    match mode {
-                        "root" => "Running as root",
-                        "sudo" => "Running with sudo",
-                        _ => "No sudo access (required for non-root)",
-                    }
-                    .to_string(),
-                ),
+                match mode {
+                    "root" => "Running as root",
+                    "sudo" => "Running with sudo",
+                    _ => "No sudo access (required for non-root)",
+                }
+                .to_string(),
             ));
             rows.push(flag(
                 "Docker Group",
@@ -111,7 +112,7 @@ impl Render for ValidateServer {
                 "User is in docker group",
                 "User is not in docker group",
             ));
-            div().child(ui::status_block(
+            div().child(section(
                 "Status",
                 if build {
                     "Shows the build server configuration status"

@@ -54,7 +54,7 @@ pub fn button(server_id: Option<String>) -> Button {
 
 pub fn open(server_id: Option<String>, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| AddSandbox::new(server_id, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(672.))
             .title(
@@ -83,11 +83,7 @@ pub fn open(server_id: Option<String>, window: &mut Window, cx: &mut App) {
                     ),
             )
             .child(
-                div()
-                    .id("add-sandbox-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

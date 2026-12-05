@@ -13,11 +13,7 @@ pub fn open(id: String, kind: &'static str, server_id: Option<String>, window: &
             .w((window.viewport_size().width * 0.9).min(px(1280.)))
             .p_0()
             .child(
-                div()
-                    .id("deployments-modal")
-                    .max_h(window.viewport_size().height * 0.85)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

@@ -63,7 +63,7 @@ pub fn trigger(id: impl Into<ElementId>, props: Props) -> Button {
 
 pub fn open(props: Props, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| RestoreBackup::new(props, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(672.))
             .title(
@@ -89,11 +89,7 @@ pub fn open(props: Props, window: &mut Window, cx: &mut App) {
                     ),
             )
             .child(
-                div()
-                    .id("restore-backup-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

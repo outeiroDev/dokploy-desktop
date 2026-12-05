@@ -119,3 +119,13 @@ pub async fn generate_connect_command(
 pub async fn connect_status(client: &Client, ssh_key_id: &str) -> Result<Option<ConnectedServer>> {
     client.trpc_query("server.connectStatus", &json!({ "sshKeyId": ssh_key_id })).await
 }
+
+/// `server.publicIp`: IP pública do servidor de Dokploy.
+pub async fn public_ip(client: &Client) -> Result<String> {
+    client.query::<Option<String>>("server.publicIp").await.map(Option::unwrap_or_default)
+}
+
+/// `server.one(...).enableDockerCleanup` (o que le `ToggleDockerCleanup` dun servidor remoto).
+pub async fn enable_docker_cleanup(client: &Client, server_id: &str) -> Result<bool> {
+    one(client, server_id).await.map(|s| s.enable_docker_cleanup)
+}

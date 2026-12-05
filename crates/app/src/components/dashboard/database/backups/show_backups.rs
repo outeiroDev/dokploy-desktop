@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use dokploy_api::routers::{backup, destination};
+use dokploy_api::routers::{backup, destination, user};
 use dokploy_api::schema::ServiceKind;
 use dokploy_api::schema::backups::{Backup, BackupsOwner};
 use gpui_kit::component::tooltip::Tooltip;
@@ -25,7 +25,8 @@ use crate::router::{self, Route, Settings};
 use crate::utils::api;
 
 pub struct ShowBackups {
-    kind: ServiceKind,
+    /// `None` = backups do servidor web (`databaseType="web-server"`, `user.getBackups`).
+    kind: Option<ServiceKind>,
     id: String,
     /// `databaseType` (o `router` da base de datos; en compose `postgres` por defecto).
     database_type: String,
@@ -42,11 +43,32 @@ pub struct ShowBackups {
 impl ShowBackups {
     pub fn new(kind: ServiceKind, id: &str, cx: &mut Context<Self>) -> Self {
         let compose = kind == ServiceKind::Compose;
+        Self::build(
+            Some(kind),
+            id,
+            if compose { "postgres".into() } else { kind.router().into() },
+            if compose { "compose" } else { "database" },
+            cx,
+        )
+    }
+
+    /// `<ShowBackups id={user.userId} databaseType="web-server" backupType="database" />`
+    pub fn web_server(user_id: &str, cx: &mut Context<Self>) -> Self {
+        Self::build(None, user_id, "web-server".into(), "database", cx)
+    }
+
+    fn build(
+        kind: Option<ServiceKind>,
+        id: &str,
+        database_type: String,
+        backup_type: &'static str,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let mut this = Self {
             kind,
             id: id.to_string(),
-            database_type: if compose { "postgres".into() } else { kind.router().into() },
-            backup_type: if compose { "compose" } else { "database" },
+            database_type,
+            backup_type,
             data: None,
             destinations: None,
             manual: HashSet::new(),
@@ -66,10 +88,15 @@ impl ShowBackups {
         this
     }
 
-    /// `refetch()` de `<db>.one` / `compose.one`.
+    /// `refetch()` de `<db>.one` / `compose.one` / `user.getBackups`.
     fn refetch(&mut self, cx: &mut Context<Self>) {
         let (kind, id) = (self.kind, self.id.clone());
-        let request = api::call(cx, move |c| async move { backup::by_service(&c, kind, &id).await });
+        let request = api::call(cx, move |c| async move {
+            match kind {
+                Some(kind) => backup::by_service(&c, kind, &id).await,
+                None => user::get_backups(&c).await,
+            }
+        });
         cx.spawn(async move |this, cx| {
             let result = request.await;
             this.update(cx, |this, cx| {
@@ -109,10 +136,11 @@ impl ShowBackups {
         }
     }
 
-    /// Botóns "Create Backup" + "Restore Backup".
-    fn actions(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// Botóns "Create Backup" + "Restore Backup". Na cabeceira o servidor web non ten
+    /// "Create Backup" (`with_create = false`); no estado baleiro si.
+    fn actions(&self, with_create: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut actions = Vec::new();
-        if self.database_type != "web-server" {
+        if with_create {
             actions.push(
                 handle_backup::trigger("create-backup", self.handle_props(), self.on_saved(cx)).into_any_element(),
             );
@@ -413,7 +441,10 @@ impl Render for ShowBackups {
                         "Add backups to your database to save the data to a different provider.",
                     )),
             )
-            .when(!backups.is_empty(), |el| el.child(div().flex().flex_row().gap_4().children(self.actions(cx))));
+            .when(!backups.is_empty(), |el| {
+                let with_create = self.database_type != "web-server";
+                el.child(div().flex().flex_row().gap_4().children(self.actions(with_create, cx)))
+            });
 
         let content = if self.destinations == Some(0) {
             div()
@@ -456,7 +487,7 @@ impl Render for ShowBackups {
                 .pt_10()
                 .child(icon(Lucide::DatabaseBackup).size_8().text_color(color::muted_foreground()))
                 .child(div().text_base().text_color(color::muted_foreground()).child("No backups configured"))
-                .child(div().flex().flex_row().gap_4().children(self.actions(cx)))
+                .child(div().flex().flex_row().gap_4().children(self.actions(true, cx)))
         } else {
             let rows: Vec<Div> = backups.iter().enumerate().map(|(ix, b)| self.row(ix, b, cx)).collect();
             div()

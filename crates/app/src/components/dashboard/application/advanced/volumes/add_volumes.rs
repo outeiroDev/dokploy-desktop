@@ -94,13 +94,9 @@ pub fn trigger(id: &'static str, service: Entity<ServiceData>) -> Button {
 
 pub fn open(service: Entity<ServiceData>, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| AddVolumes::new(service, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog.w(px(768.)).title(form::dialog_title("Volumes / Mounts", None)).child(
-            div()
-                .id("add-volume-scroll")
-                .max_h(window.viewport_size().height * 0.75)
-                .overflow_y_scroll()
-                .child(view.clone()),
+            view.clone(),
         )
     });
 }

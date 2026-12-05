@@ -107,7 +107,7 @@ impl SetupServer {
                 self.monitoring = Some(cx.new(|cx| SetupMonitoring::new(Some(id), window, cx)));
             }
             SetupTab::GpuSetup if self.gpu.is_none() => {
-                self.gpu = Some(cx.new(|cx| GpuSupport::new(Some(id), cx)));
+                self.gpu = Some(cx.new(|cx| GpuSupport::new(id, cx)));
             }
             _ => {}
         }

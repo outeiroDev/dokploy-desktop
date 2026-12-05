@@ -49,7 +49,7 @@ pub fn open(target: Target, volume_backup_id: Option<String>, on_saved: Callback
     let title = if volume_backup_id.is_some() { "Edit Volume Backup" } else { "Create Volume Backup" };
     let width = if target.wide() { px(672.) } else { px(512.) };
     let view = cx.new(|cx| HandleVolumeBackups::new(target, volume_backup_id, on_saved, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(width)
             .title(
@@ -67,11 +67,7 @@ pub fn open(target: Target, volume_backup_id: Option<String>, on_saved: Callback
                     ),
             )
             .child(
-                div()
-                    .id("volume-backup-form-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

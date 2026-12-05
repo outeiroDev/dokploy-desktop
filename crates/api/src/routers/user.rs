@@ -57,3 +57,8 @@ pub async fn toggle_template_bookmark(client: &Client, template_id: &str) -> Res
         .await?;
     Ok(value.get("isBookmarked").and_then(Value::as_bool).unwrap_or(false))
 }
+
+/// `user.getBackups`: o usuario cos backups do servidor web (`databaseType: "web-server"`).
+pub async fn get_backups(client: &Client) -> Result<crate::schema::backups::BackupsOwner> {
+    client.query("user.getBackups").await
+}

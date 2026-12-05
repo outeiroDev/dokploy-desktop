@@ -42,12 +42,13 @@ fn main() -> anyhow::Result<()> {
                 window_bounds: Some(WindowBounds::centered(size(px(1440.), px(900.)), cx)),
                 ..Default::default()
             };
-            gpui_kit::open_window(options, cx, |window, cx| {
+            let (window, _) = gpui_kit::open_window(options, cx, |window, cx| {
                 let router = cx.new(|cx| Router::new(initial, window, cx));
                 router::set_global(router.clone(), cx);
                 router
             })
             .expect("non se puido abrir a ventá");
+            utils::dev_script::run(window, cx);
             cx.activate(true);
         });
     Ok(())

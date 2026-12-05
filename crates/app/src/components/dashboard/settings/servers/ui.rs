@@ -97,43 +97,6 @@ pub fn bordered() -> Div {
     div().rounded(radius::lg()).border_1().border_color(color::border()).p_4()
 }
 
-/// `StatusRow` de `gpu-support.tsx` con icona: texto verde/vermello e `CheckCircle2`/`XCircle`.
-pub fn status_row(label: impl Into<SharedString>, is_enabled: bool, description: Option<String>) -> Div {
-    let fg = if is_enabled { color::green_500() } else { color::red_500() };
-    let text = description.unwrap_or_else(|| if is_enabled { "Installed".into() } else { "Not Installed".into() });
-    div()
-        .flex()
-        .items_center()
-        .justify_between()
-        .child(div().text_sm().child(label.into()))
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap_2()
-                .child(div().text_sm().text_color(fg).child(text))
-                .child(icon(if is_enabled { Lucide::CircleCheck } else { Lucide::CircleX }).text_color(fg)),
-        )
-}
-
-/// `StatusRow showIcon={false}`: só o valor en `text-muted-foreground`.
-pub fn value_row(label: impl Into<SharedString>, value: impl Into<SharedString>) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .justify_between()
-        .child(div().text_sm().child(label.into()))
-        .child(div().text_sm().text_color(color::muted_foreground()).child(value.into()))
-}
-
-/// Bloque `border rounded-lg p-4` con `h3` e descrición (`Status`, `Prerequisites`...).
-pub fn status_block(title: &'static str, description: impl Into<SharedString>, rows: Vec<Div>) -> Div {
-    bordered()
-        .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).mb_1().child(title))
-        .child(div().text_sm().text_color(color::muted_foreground()).mb_4().child(description.into()))
-        .child(div().flex().flex_col().gap_2p5().children(rows))
-}
-
 /// `z.union([z.ipv4(), z.ipv6()])`
 pub fn is_ip(s: &str) -> bool {
     s.parse::<std::net::IpAddr>().is_ok()

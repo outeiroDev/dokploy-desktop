@@ -172,24 +172,6 @@ pub struct ToolStatus {
     pub version: String,
 }
 
-/// `settings.checkGPUStatus`.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct GpuStatus {
-    pub driver_installed: bool,
-    pub driver_version: Option<String>,
-    pub gpu_model: Option<String>,
-    pub runtime_installed: bool,
-    pub runtime_configured: bool,
-    pub cuda_support: Option<bool>,
-    pub cuda_version: Option<String>,
-    pub memory_info: Option<String>,
-    #[serde(rename = "availableGPUs")]
-    pub available_gpus: u32,
-    pub swarm_enabled: bool,
-    pub gpu_resources: u32,
-}
-
 /// `server.generateConnectCommand`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]

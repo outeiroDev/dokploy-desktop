@@ -44,7 +44,7 @@ pub struct ShowPreviewSettings {
 
 pub fn open(application_id: String, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| ShowPreviewSettings::new(application_id, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(1024.))
             .title(
@@ -62,12 +62,7 @@ pub fn open(application_id: String, window: &mut Window, cx: &mut App) {
                     ),
             )
             .child(
-                div()
-                    .id("preview-settings-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .pr_2()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

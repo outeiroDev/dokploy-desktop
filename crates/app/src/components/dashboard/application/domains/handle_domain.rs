@@ -103,7 +103,7 @@ pub fn open(target: Target, domain_id: Option<String>, on_saved: Callback, windo
         "In this section you can add domains"
     };
     let view = cx.new(|cx| HandleDomain::new(target, domain_id, on_saved, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(672.))
             .title(
@@ -121,11 +121,7 @@ pub fn open(target: Target, domain_id: Option<String>, on_saved: Callback, windo
                     ),
             )
             .child(
-                div()
-                    .id("domain-form-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

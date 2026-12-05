@@ -320,11 +320,7 @@ fn open_logs(app_name: String, server_id: Option<String>, window: &mut Window, c
         dialog
             .w((window.viewport_size().width * 0.9).min(px(1280.)))
             .child(
-                div()
-                    .id("preview-logs-modal")
-                    .max_h(window.viewport_size().height * 0.85)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }
