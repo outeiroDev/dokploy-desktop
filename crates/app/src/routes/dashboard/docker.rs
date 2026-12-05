@@ -17,8 +17,8 @@ use crate::components::dashboard::settings::cluster::nodes::show_nodes::ShowNode
 use crate::components::dashboard::swarm::containers::show_swarm_containers::ShowSwarmContainers;
 use crate::components::dashboard::swarm::monitoring_card::SwarmMonitorCard;
 use crate::components::shared::server_filter::{ServerFilter, ServerFilterEvent};
-use crate::components::dashboard::docker::ui::card;
-use crate::components::dashboard::docker::ui::tabs::tabs_list;
+use crate::components::ui::card;
+use crate::components::ui::tabs::tabs_list;
 use crate::utils::session;
 
 const DEFAULT_TAB: &str = "containers";

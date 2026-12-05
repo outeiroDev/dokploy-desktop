@@ -12,9 +12,9 @@ use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::dashboard::docker::ui::select::{SelectOption, select};
-use crate::components::dashboard::docker::ui::table::{self, Column, Width};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::select::{SelectOption, select};
+use crate::components::ui::table::{self, Column, Width};
+use crate::components::ui::card;
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -463,7 +463,7 @@ impl Render for ShowHealth {
                                 .into_any_element(),
                                 None => div().text_xs().text_color(color::muted_foreground()).child("—").into_any_element(),
                             };
-                            table::row(
+                            table::data_row(
                                 ("net-usage", i),
                                 &USAGE_COLUMNS,
                                 vec![
@@ -487,7 +487,7 @@ impl Render for ShowHealth {
                             .into_any_element()
                         })
                         .collect();
-                    table::table(table::header(&USAGE_COLUMNS, |_, _, _| {}), rows)
+                    table::data_table(table::sortable_header(&USAGE_COLUMNS, |_, _, _| {}), rows)
                         .rounded(radius::lg())
                         .into_any_element()
                 };

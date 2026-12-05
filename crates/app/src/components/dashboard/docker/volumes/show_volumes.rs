@@ -14,8 +14,8 @@ use crate::components::shared::{dialog_action, json_dialog};
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon, trash_2};
-use crate::components::dashboard::docker::ui::table::{self, Column, TableState, Width, parse_size};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::table::{self, Column, TableState, Width, parse_size};
+use crate::components::ui::card;
 use crate::components::ui::input;
 use crate::globals::color;
 use crate::utils::api;
@@ -207,7 +207,7 @@ impl Render for ShowVolumes {
                                         }))
                                         .child(trash_2().text_color(color::destructive())),
                                 );
-                            table::row(
+                            table::data_row(
                                 ("volume", i),
                                 &COLUMNS,
                                 vec![
@@ -225,7 +225,7 @@ impl Render for ShowVolumes {
                         .collect()
                 };
                 let this = cx.entity().downgrade();
-                let header = table::header(&COLUMNS, {
+                let header = table::sortable_header(&COLUMNS, {
                     let this = this.clone();
                     move |col, _, cx| {
                         this.update(cx, |this, cx| {
@@ -240,7 +240,7 @@ impl Render for ShowVolumes {
                     .flex_col()
                     .gap_4()
                     .child(div().flex().child(input::input(&self.search, px(320.))))
-                    .child(table::table(header, body))
+                    .child(table::data_table(header, body))
                     .children(table::pagination("volumes", self.table, len, move |page, _, cx| {
                         this.update(cx, |this, cx| {
                             this.table.page = *page;
@@ -254,12 +254,12 @@ impl Render for ShowVolumes {
 
         card::outer().child(
             card::inner()
-                .child(card::header(
-                    card::title(Lucide::HardDrive, "Volumes"),
+                .child(card::header_with_action(
+                    card::icon_title(Lucide::HardDrive, "Volumes"),
                     card::description("Manage the Docker volumes of the selected server."),
                     None,
                 ))
-                .child(card::content().child(content)),
+                .child(card::content_bordered().child(content)),
         )
     }
 }

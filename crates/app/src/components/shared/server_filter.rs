@@ -8,9 +8,9 @@ use dokploy_api::schema::docker::ServerSummary;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::dashboard::docker::ui::select::{SelectOption, select};
+use crate::components::ui::select::{SelectOption, select};
 use crate::globals::color;
 use crate::utils::api;
 use crate::utils::session;

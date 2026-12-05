@@ -13,9 +13,9 @@ use crate::components::dashboard::docker::cell;
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::dashboard::docker::ui::select::{SelectOption, select};
-use crate::components::dashboard::docker::ui::table::{self, Column, TableState, Width};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::select::{SelectOption, select};
+use crate::components::ui::table::{self, Column, TableState, Width};
+use crate::components::ui::card;
 use crate::components::ui::input;
 use crate::globals::color;
 use crate::utils::api;
@@ -179,7 +179,7 @@ impl Render for ShowDockerEvents {
                         .time
                         .and_then(|t| Local.timestamp_opt(t, 0).single())
                         .map_or("-".to_string(), |t| t.format("%H:%M:%S").to_string());
-                    table::row(
+                    table::data_row(
                         ("event", i),
                         &COLUMNS,
                         vec![
@@ -199,7 +199,7 @@ impl Render for ShowDockerEvents {
         };
 
         let this = cx.entity().downgrade();
-        let header = table::header(&COLUMNS, {
+        let header = table::sortable_header(&COLUMNS, {
             let this = this.clone();
             move |col, _, cx| {
                 this.update(cx, |this, cx| {
@@ -224,13 +224,13 @@ impl Render for ShowDockerEvents {
 
         card::outer().child(
             card::inner()
-                .child(card::header(
-                    card::title(Lucide::Activity, "Docker Events"),
+                .child(card::header_with_action(
+                    card::icon_title(Lucide::Activity, "Docker Events"),
                     card::description("Events reported by the Docker daemon, equivalent to running \"docker events\"."),
                     Some(refresh.into_any_element()),
                 ))
                 .child(
-                    card::content()
+                    card::content_bordered()
                         .when_some(self.error.clone(), |el, err| {
                             el.child(div().text_sm().text_color(color::destructive()).child(err))
                         })
@@ -258,7 +258,7 @@ impl Render for ShowDockerEvents {
                                     },
                                 )),
                         )
-                        .child(table::table(header, body))
+                        .child(table::data_table(header, body))
                         .children(table::pagination("events", self.table, len, move |page, _, cx| {
                             this.update(cx, |this, cx| {
                                 this.table.page = *page;

@@ -17,9 +17,9 @@ use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon, trash_2};
-use crate::components::dashboard::docker::ui::select::{SelectOption, select};
-use crate::components::dashboard::docker::ui::table::{self, Column, TableState, Width};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::select::{SelectOption, select};
+use crate::components::ui::table::{self, Column, TableState, Width};
+use crate::components::ui::card;
 use crate::components::ui::input;
 use crate::globals::color;
 use crate::utils::api;
@@ -340,7 +340,7 @@ impl Render for ShowNetworks {
                                         }))
                                         .child(trash_2().text_color(color::destructive())),
                                 );
-                            table::row(
+                            table::data_row(
                                 ("network", i),
                                 &COLUMNS,
                                 vec![
@@ -365,7 +365,7 @@ impl Render for ShowNetworks {
                         .collect()
                 };
                 let this = cx.entity().downgrade();
-                let header = table::header(&COLUMNS, {
+                let header = table::sortable_header(&COLUMNS, {
                     let this = this.clone();
                     move |col, _, cx| {
                         this.update(cx, |this, cx| {
@@ -402,7 +402,7 @@ impl Render for ShowNetworks {
                                 }
                             })),
                     )
-                    .child(table::table(header, body))
+                    .child(table::data_table(header, body))
                     .children(table::pagination("networks", self.table, len, move |page, _, cx| {
                         this.update(cx, |this, cx| {
                             this.table.page = *page;
@@ -416,12 +416,12 @@ impl Render for ShowNetworks {
 
         card::outer().child(
             card::inner()
-                .child(card::header(
-                    card::title(Lucide::Network, "Networks"),
+                .child(card::header_with_action(
+                    card::icon_title(Lucide::Network, "Networks"),
                     card::description("Manage the Docker networks of the selected server."),
                     Some(action.into_any_element()),
                 ))
-                .child(card::content().child(content)),
+                .child(card::content_bordered().child(content)),
         )
     }
 }

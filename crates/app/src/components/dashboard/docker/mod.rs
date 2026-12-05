@@ -44,4 +44,3 @@ pub mod cell {
         div().min_w_0().truncate().text_xs().text_color(color::muted_foreground()).child(text.into())
     }
 }
-pub mod ui;

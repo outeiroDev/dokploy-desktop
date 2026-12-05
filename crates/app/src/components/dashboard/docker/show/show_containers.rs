@@ -18,9 +18,9 @@ use crate::components::shared::{dialog_action, json_dialog};
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::dashboard::docker::ui::select::{SelectOption, select};
-use crate::components::dashboard::docker::ui::table::{self, Column, TableState, Width};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::select::{SelectOption, select};
+use crate::components::ui::table::{self, Column, TableState, Width};
+use crate::components::ui::card;
 use crate::components::ui::input;
 use crate::globals::color;
 use crate::utils::api;
@@ -217,11 +217,11 @@ impl Render for ShowContainers {
                     _ => self.actions(c, range.start + i, cx).into_any_element(),
                 })
                 .collect();
-            body.push(table::row(("container", i), &columns, cells, i + 1 == range.len()).into_any_element());
+            body.push(table::data_row(("container", i), &columns, cells, i + 1 == range.len()).into_any_element());
         }
 
         let this = cx.entity().downgrade();
-        let header = table::header(&columns, {
+        let header = table::sortable_header(&columns, {
             let this = this.clone();
             let visible = visible.clone();
             move |i, _, cx| {
@@ -315,7 +315,7 @@ impl Render for ShowContainers {
                 if body.is_empty() {
                     body.push(table::message_row("No results.").into_any_element());
                 }
-                table::table(header, body).into_any_element()
+                table::data_table(header, body).into_any_element()
             }
         };
 
@@ -354,13 +354,13 @@ impl Render for ShowContainers {
 
         card::outer().child(
             card::inner()
-                .child(card::header(
-                    card::title(Lucide::Container, "Docker Containers"),
+                .child(card::header_with_action(
+                    card::icon_title(Lucide::Container, "Docker Containers"),
                     card::description("See all the containers of your dokploy server"),
                     None,
                 ))
                 .child(
-                    card::content()
+                    card::content_bordered()
                         .gap_2()
                         .pb_20()
                         .child(toolbar)

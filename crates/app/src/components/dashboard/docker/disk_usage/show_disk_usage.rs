@@ -12,8 +12,8 @@ use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon, trash_2};
-use crate::components::dashboard::docker::ui::table::{self, Column, TableState, Width};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::table::{self, Column, TableState, Width};
+use crate::components::ui::card;
 use crate::components::ui::input;
 use crate::globals::color;
 use crate::utils::api;
@@ -240,7 +240,7 @@ impl Render for ShowDiskUsage {
                                 .gap_1()
                                 .when(e.in_use, |el| el.child(badge(Badge::Blue, "In use")))
                                 .when(e.shared, |el| el.child(badge(Badge::Outline, "Shared")));
-                            table::row(
+                            table::data_row(
                                 ("cache", i),
                                 &COLUMNS,
                                 vec![
@@ -261,7 +261,7 @@ impl Render for ShowDiskUsage {
                         .collect()
                 };
                 let this = cx.entity().downgrade();
-                let header = table::header(&COLUMNS, {
+                let header = table::sortable_header(&COLUMNS, {
                     let this = this.clone();
                     move |col, _, cx| {
                         this.update(cx, |this, cx| {
@@ -276,7 +276,7 @@ impl Render for ShowDiskUsage {
                     .flex_col()
                     .gap_4()
                     .child(div().flex().child(input::input(&self.search, px(320.))))
-                    .child(table::table(header, body))
+                    .child(table::data_table(header, body))
                     .children(table::pagination("cache", self.table, len, move |page, _, cx| {
                         this.update(cx, |this, cx| {
                             this.table.page = *page;
@@ -316,12 +316,12 @@ impl Render for ShowDiskUsage {
             .child(
                 card::outer().child(
                     card::inner()
-                        .child(card::header(
-                            card::title(Lucide::Gauge, "Build Cache"),
+                        .child(card::header_with_action(
+                            card::icon_title(Lucide::Gauge, "Build Cache"),
                             card::description("Cache layers kept by the Docker builder on the selected server."),
                             Some(prune.into_any_element()),
                         ))
-                        .child(card::content().child(content)),
+                        .child(card::content_bordered().child(content)),
                 ),
             )
     }

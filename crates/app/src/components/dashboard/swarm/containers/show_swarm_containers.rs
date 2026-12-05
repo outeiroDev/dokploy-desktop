@@ -9,8 +9,8 @@ use gpui_kit::*;
 
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::dashboard::docker::ui::table::{self, Column, Width};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::table::{self, Column, Width};
+use crate::components::ui::card;
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -150,7 +150,7 @@ impl Render for ShowSwarmContainers {
                 .map(|(i, t)| {
                     let prefix = format!("{}.{}", t.name, t.id);
                     let stat = data.stats.iter().find(|s| s.name.starts_with(&prefix));
-                    table::row(
+                    table::data_row(
                         SharedString::from(format!("task-{}-{i}", node.id)),
                         &COLUMNS,
                         vec![
@@ -196,7 +196,7 @@ impl Render for ShowSwarmContainers {
                             .child(badge(Badge::Outline, if node.manager_status.is_empty() { "Worker".into() } else { node.manager_status.clone() }))
                             .child(div().text_xs().text_color(color::muted_foreground()).child(format!("{count} containers"))),
                     )
-                    .child(table::table(table::header(&COLUMNS, |_, _, _| {}), body)),
+                    .child(table::data_table(table::sortable_header(&COLUMNS, |_, _, _| {}), body)),
             );
         }
 

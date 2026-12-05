@@ -13,8 +13,8 @@ use crate::components::shared::{dialog_action, json_dialog};
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::dashboard::docker::ui::table::{self, Column, Width};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::table::{self, Column, Width};
+use crate::components::ui::card;
 use crate::globals::{color, radius};
 use crate::utils::date::format_distance_to_now;
 use crate::utils::{api, session};
@@ -172,7 +172,7 @@ impl Render for ShowNodes {
                             .and_then(|d| DateTime::parse_from_rfc3339(d).ok())
                             .map_or(String::new(), |d| format!("Created {}", format_distance_to_now(d.to_utc())));
                         let text = |v: &serde_json::Value| div().child(v.as_str().unwrap_or("").to_string());
-                        table::row(
+                        table::data_row(
                             ("node", i),
                             &COLUMNS,
                             vec![
@@ -197,7 +197,7 @@ impl Render for ShowNodes {
                     .flex()
                     .flex_col()
                     .gap_4()
-                    .child(table::table(table::header(&COLUMNS, |_, _, _| {}), rows).border_0())
+                    .child(table::data_table(table::sortable_header(&COLUMNS, |_, _, _| {}), rows).border_0())
                     .child(
                         div()
                             .w_full()
@@ -212,8 +212,8 @@ impl Render for ShowNodes {
 
         card::outer().child(
             card::inner()
-                .child(card::header(
-                    card::title(Lucide::Boxes, "Cluster"),
+                .child(card::header_with_action(
+                    card::icon_title(Lucide::Boxes, "Cluster"),
                     card::description("Add nodes to your cluster"),
                     (self.has_registry && can_create).then(|| {
                         Button::new("add-node")
@@ -225,7 +225,7 @@ impl Render for ShowNodes {
                             .into_any_element()
                     }),
                 ))
-                .child(card::content().min_h(px(320.)).child(content)),
+                .child(card::content_bordered().min_h(px(320.)).child(content)),
         )
     }
 }

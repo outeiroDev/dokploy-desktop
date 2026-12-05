@@ -13,7 +13,7 @@ use crate::components::shared::json_dialog;
 use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::dashboard::docker::ui::card;
+use crate::components::ui::card;
 use crate::globals::{color, radius};
 use crate::router::{self, Route};
 use crate::utils::api;
@@ -235,7 +235,7 @@ impl Render for SwarmMonitorCard {
                     .flex()
                     .flex_col()
                     .gap_1()
-                    .child(card::title(Lucide::Workflow, "Docker Swarm Overview"))
+                    .child(card::icon_title(Lucide::Workflow, "Docker Swarm Overview"))
                     .child(card::description("Monitor and manage your Docker Swarm cluster")),
             )
             .when(self.server_id.is_none(), |el| {
