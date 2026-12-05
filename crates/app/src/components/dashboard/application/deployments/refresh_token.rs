@@ -13,10 +13,9 @@ use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::color;
 
 /// A icona `RefreshCcw` que abre a confirmación.
-pub fn button(entity: &Entity<ShowDeployments>, cx: &App) -> Stateful<Div> {
+/// Recibe `id` e `compose` porque se chama dende o render de `ShowDeployments`.
+pub fn button(entity: &Entity<ShowDeployments>, id: String, compose: bool) -> Stateful<Div> {
     let weak = entity.downgrade();
-    let id = entity.read(cx).id().to_string();
-    let compose = entity.read(cx).kind() == "compose";
     div()
         .id("refresh-token")
         .cursor_pointer()

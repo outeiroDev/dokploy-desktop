@@ -776,10 +776,10 @@ impl Render for ShowDeployments {
         let entity = cx.entity();
         let mut header_actions: Vec<AnyElement> = Vec::new();
         if let Some(kind) = self.service_kind() {
-            header_actions.push(clear_deployments::button(&entity, cx).into_any_element());
-            header_actions.push(kill_build::button(&entity, cx).into_any_element());
+            header_actions.push(clear_deployments::button(&entity, self.is_busy("clear")).into_any_element());
+            header_actions.push(kill_build::button(&entity, self.is_busy("kill")).into_any_element());
             if !is_cloud {
-                header_actions.push(cancel_queues::button(&entity, cx).into_any_element());
+                header_actions.push(cancel_queues::button(&entity, self.is_busy("cancel")).into_any_element());
             }
             if kind == ServiceKind::Application {
                 let id = self.id.clone();
@@ -878,7 +878,7 @@ impl Render for ShowDeployments {
                                                         .child(icon(Lucide::Copy).ml_2()),
                                                 ),
                                         )
-                                        .when(is_service, |el| el.child(refresh_token::button(&entity, cx))),
+                                        .when(is_service, |el| el.child(refresh_token::button(&entity, self.id.clone(), self.kind == "compose"))),
                                 ),
                         )
                     })
@@ -907,14 +907,5 @@ impl ShowDeployments {
             .ok();
         })
         .detach();
-    }
-
-    /// `"application"`, `"compose"`...
-    pub fn kind(&self) -> &'static str {
-        self.kind
-    }
-
-    pub fn id(&self) -> &str {
-        &self.id
     }
 }

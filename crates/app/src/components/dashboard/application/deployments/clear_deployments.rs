@@ -8,11 +8,11 @@ use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 
 /// Botón "Clear deployments" con confirmación.
-pub fn button(entity: &Entity<ShowDeployments>, cx: &App) -> Button {
+pub fn button(entity: &Entity<ShowDeployments>, busy: bool) -> Button {
     let weak = entity.downgrade();
     Button::new("clear-button")
         .variant(Variant::Outline)
-        .loading(entity.read(cx).is_busy("clear"))
+        .loading(busy)
         .on_click(move |_, window, cx| {
             let weak = weak.clone();
             dialog_action::confirm(

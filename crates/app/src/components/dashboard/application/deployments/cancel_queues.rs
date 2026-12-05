@@ -8,11 +8,11 @@ use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 
 /// Botón "Cancel Queues" con confirmación.
-pub fn button(entity: &Entity<ShowDeployments>, cx: &App) -> Button {
+pub fn button(entity: &Entity<ShowDeployments>, busy: bool) -> Button {
     let weak = entity.downgrade();
     Button::new("cancel-button")
         .variant(Variant::Destructive)
-        .loading(entity.read(cx).is_busy("cancel"))
+        .loading(busy)
         .on_click(move |_, window, cx| {
             let weak = weak.clone();
             dialog_action::confirm(
