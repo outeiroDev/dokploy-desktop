@@ -1,8 +1,5 @@
 //! ≈ `components/dashboard/compose/general/actions.tsx`: Deploy, Rebuild, Start/Stop,
 //! "Open Terminal" e o interruptor Autodeploy.
-//!
-//! Pendente: `DockerTerminalModal` (terminal por WebSocket); "Open Terminal" abre a
-//! páxina na web mentres tanto (como na páxina de application).
 
 use dokploy_api::routers::compose;
 use gpui_kit::component::tooltip::Tooltip;
@@ -10,6 +7,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
+use crate::components::dashboard::settings::web_server::docker_terminal_modal;
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
@@ -167,7 +165,15 @@ impl Render for ComposeActions {
             d.compose_type.as_deref() == Some("docker-compose") && d.compose_status.as_deref() == Some("idle")
         });
         let auto_deploy = data.and_then(|d| d.auto_deploy).unwrap_or(false);
-        let web_url = format!("{}{}", api::base_url(cx), self.route.path());
+        // `<DockerTerminalModal appName serverId appType={composeType || "docker-compose"} serviceId>`
+        let terminal = data.map(|d| {
+            (
+                d.app_name.clone(),
+                d.server_id.clone(),
+                d.compose_type.clone().unwrap_or_else(|| "docker-compose".into()),
+                d.compose_id.clone(),
+            )
+        });
 
         let mut buttons: Vec<AnyElement> = Vec::new();
         if can_deploy {
@@ -230,7 +236,10 @@ impl Render for ComposeActions {
             .child(
                 Button::new("compose-open-terminal")
                     .variant(Variant::Outline)
-                    .on_click(move |_, _, cx| cx.open_url(&web_url))
+                    .on_click(move |_, window, cx| {
+                        let (app_name, server_id, app_type, id) = terminal.clone().unwrap_or_default();
+                        docker_terminal_modal::open(app_name, server_id, Some(app_type), Some(id), window, cx)
+                    })
                     .child(icon(Lucide::Terminal).mr_1())
                     .child("Open Terminal"),
             )

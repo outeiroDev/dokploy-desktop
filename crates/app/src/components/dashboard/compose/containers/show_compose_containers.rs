@@ -1,8 +1,6 @@
 //! ≈ `components/dashboard/compose/containers/show-compose-containers.tsx`: táboa cos
 //! contedores do compose e as súas accións (logs, config, mounts, networks, restart,
 //! start, stop, kill).
-//!
-//! Pendente: "Terminal" (`DockerTerminalModal` vai por WebSocket); abre a páxina na web.
 
 use dokploy_api::routers::docker;
 use dokploy_api::schema::application::AppContainer;
@@ -13,6 +11,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::docker::logs::docker_logs_id::DockerLogsId;
+use crate::components::dashboard::docker::terminal::docker_terminal_modal;
 use crate::components::shared::json_dialog;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
@@ -28,8 +27,6 @@ pub struct ShowComposeContainers {
     app_type: &'static str,
     server_id: Option<String>,
     service_id: Option<String>,
-    /// URL da páxina na web (para o terminal, aínda sen portar).
-    web_url: String,
     data: Option<Vec<AppContainer>>,
     pending: bool,
     /// Contedor cunha acción en curso (`actionLoading`).
@@ -42,7 +39,6 @@ impl ShowComposeContainers {
         app_type: &'static str,
         server_id: Option<String>,
         service_id: Option<String>,
-        web_url: String,
         cx: &mut Context<Self>,
     ) -> Self {
         let mut this = Self {
@@ -50,7 +46,6 @@ impl ShowComposeContainers {
             app_type,
             server_id: server_id.filter(|s| !s.is_empty()),
             service_id,
-            web_url,
             data: None,
             pending: false,
             action_loading: None,
@@ -142,7 +137,7 @@ impl ShowComposeContainers {
         }
         let busy = self.action_loading.is_some();
         let (id, name) = (container.container_id.clone(), container.name.clone());
-        let (server, service, web_url) = (self.server_id.clone(), self.service_id.clone(), self.web_url.clone());
+        let (server, service) = (self.server_id.clone(), self.service_id.clone());
         let this = cx.entity().downgrade();
         KitButton::new(("compose-container-actions", i))
             .ghost()
@@ -174,7 +169,7 @@ impl ShowComposeContainers {
                         })
                 };
                 let (logs_id, logs_name, logs_server, logs_service) = (id.clone(), name.clone(), server.clone(), service.clone());
-                let web_url = web_url.clone();
+                let (term_id, term_server, term_service) = (id.clone(), server.clone(), service.clone());
                 menu.label("Actions")
                     .item(PopupMenuItem::new("View Logs").on_click(move |_, window, cx| {
                         open_logs(
@@ -193,7 +188,15 @@ impl ShowComposeContainers {
                         "Networks this container is attached to",
                         "/NetworkSettings/Networks",
                     ))
-                    .item(PopupMenuItem::new("Terminal").on_click(move |_, _, cx| cx.open_url(&web_url)))
+                    .item(PopupMenuItem::new("Terminal").on_click(move |_, window, cx| {
+                        docker_terminal_modal::open(
+                            term_id.clone(),
+                            term_server.clone(),
+                            term_service.clone(),
+                            window,
+                            cx,
+                        )
+                    }))
                     .separator()
                     .item(action("Restart", "restart"))
                     .item(action("Start", "start"))

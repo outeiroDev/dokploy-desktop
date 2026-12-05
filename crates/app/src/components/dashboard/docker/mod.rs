@@ -6,6 +6,7 @@ pub mod health;
 pub mod images;
 pub mod logs;
 pub mod show;
+pub mod terminal;
 pub mod volumes;
 
 use gpui_kit::*;

@@ -8,6 +8,7 @@ edition = "2024"
 
 [workspace.dependencies]
 dokploy-api = { path = "crates/api" }
+alacritty_terminal = { version = "0.26", default-features = false }
 anyhow = "1"
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
