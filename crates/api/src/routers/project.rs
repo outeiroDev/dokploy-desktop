@@ -16,6 +16,11 @@ pub async fn all(client: &Client) -> Result<Vec<Project>> {
     client.query("project.all").await
 }
 
+/// `project.all` como JSON enteiro (`Project` non modela `appName` nin `serverId` dos servizos).
+pub async fn all_value(client: &Client) -> Result<Vec<serde_json::Value>> {
+    client.query("project.all").await
+}
+
 pub async fn one(client: &Client, project_id: &str) -> Result<Project> {
     client.query_with("project.one", &ById { project_id }).await
 }

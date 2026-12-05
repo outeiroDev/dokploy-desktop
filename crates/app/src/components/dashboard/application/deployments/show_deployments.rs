@@ -470,22 +470,28 @@ impl ShowDeployments {
         self.cancelling = true;
         cx.notify();
         let id = self.id.clone();
-        let request = api::call(cx, move |c| async move { service_mutation(&c, kind, "cancelDeployment", &id).await });
+        let request = api::call(cx, move |c| async move { dokploy_api::routers::cancel_deployment(&c, kind, &id).await });
         self.mutate(request, "Deployment cancellation requested", None, |t| t.cancelling = false, cx);
     }
 
     /// `ClearDeployments`, `KillBuild` e `CancelQueues` (application/compose).
     pub(super) fn header_action(&mut self, action: &'static str, cx: &mut Context<Self>) {
         let Some(kind) = self.service_kind() else { return };
-        let (procedure, ok) = match action {
-            "clear" => ("clearDeployments", "Old deployments cleared successfully"),
-            "kill" => ("killBuild", "Build killed successfully"),
-            _ => ("cleanQueues", "Queues are being cleaned"),
+        let ok = match action {
+            "clear" => "Old deployments cleared successfully",
+            "kill" => "Build killed successfully",
+            _ => "Queues are being cleaned",
         };
         self.busy.insert(action);
         cx.notify();
         let id = self.id.clone();
-        let request = api::call(cx, move |c| async move { service_mutation(&c, kind, procedure, &id).await });
+        let request = api::call(cx, move |c| async move {
+            match action {
+                "clear" => dokploy_api::routers::clear_deployments(&c, kind, &id).await,
+                "kill" => dokploy_api::routers::kill_build(&c, kind, &id).await,
+                _ => dokploy_api::routers::clean_queues(&c, kind, &id).await,
+            }
+        });
         cx.spawn(async move |this, cx| {
             let result = request.await;
             this.update(cx, |this, cx| {
@@ -723,15 +729,6 @@ impl ShowDeployments {
     }
 }
 
-/// `<router>.<procedure>({ <id>: id })` para application/compose.
-async fn service_mutation(c: &dokploy_api::Client, kind: ServiceKind, procedure: &str, id: &str) -> dokploy_api::Result<()> {
-    let mut input = serde_json::Map::new();
-    input.insert(kind.id_field().into(), id.into());
-    c.mutate::<_, serde_json::Value>(&format!("{}.{procedure}", kind.router()), &input)
-        .await
-        .map(drop)
-}
-
 impl Render for ShowDeployments {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let is_cloud = session::session(cx).read(cx).is_cloud;
@@ -892,7 +889,7 @@ impl ShowDeployments {
     pub(super) fn refresh(&mut self, on_done: crate::utils::Callback, window: &mut Window, cx: &mut Context<Self>) {
         let Some(kind) = self.service_kind() else { return };
         let id = self.id.clone();
-        let request = api::call(cx, move |c| async move { service_mutation(&c, kind, "refreshToken", &id).await });
+        let request = api::call(cx, move |c| async move { dokploy_api::routers::refresh_token(&c, kind, &id).await });
         cx.spawn_in(window, async move |_, cx| {
             let result = request.await;
             cx.update(|window, cx| match result {

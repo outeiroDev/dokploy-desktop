@@ -2,7 +2,8 @@
 
 use serde_json::{Value, json};
 
-use crate::schema::git_provider::{GitProvider, GitProviderOption};
+use crate::schema::git_provider::GitProvider;
+use crate::schema::organization::GitProviderForPermissions;
 use crate::{Client, Result};
 
 /// `gitProvider.getAll`: os provedores accesibles (propios e compartidos), máis novos primeiro.
@@ -22,7 +23,7 @@ pub async fn toggle_share(client: &Client, git_provider_id: &str, shared_with_or
 }
 
 /// `gitProvider.allForPermissions` (precisa licenza enterprise).
-pub async fn all_for_permissions(client: &Client) -> Result<Vec<GitProviderOption>> {
+pub async fn all_for_permissions(client: &Client) -> Result<Vec<GitProviderForPermissions>> {
     client.query("gitProvider.allForPermissions").await
 }
 

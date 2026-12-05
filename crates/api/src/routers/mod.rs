@@ -5,6 +5,7 @@ pub mod admin;
 pub mod ai;
 pub mod application;
 pub mod backup;
+pub mod bitbucket;
 pub mod cluster;
 pub mod compose;
 pub mod deployment;
@@ -16,6 +17,9 @@ pub mod docker_volume;
 pub mod domain;
 pub mod environment;
 pub mod git_provider;
+pub mod gitea;
+pub mod github;
+pub mod gitlab;
 pub mod libsql;
 pub mod mariadb;
 pub mod mongo;
@@ -28,12 +32,14 @@ pub mod overview;
 pub mod patch;
 pub mod port;
 pub mod postgres;
+pub mod preview_deployment;
 pub mod project;
 pub mod project_export_import;
 pub mod proprietary;
 pub mod redirects;
 pub mod redis;
 pub mod registry;
+pub mod rollback;
 pub mod sandbox;
 pub mod schedule;
 pub mod security;
@@ -41,6 +47,7 @@ pub mod sensitive_action;
 pub mod server;
 pub mod server_security;
 pub mod settings;
+pub mod ssh_key;
 pub mod stripe;
 pub mod swarm;
 pub mod tag;
@@ -116,7 +123,8 @@ pub async fn start(client: &Client, kind: ServiceKind, id: &str) -> Result<()> {
 
 /// Borra un servizo: `application.delete` / `compose.delete` (con `deleteVolumes`)
 /// e `<bd>.remove` para as bases de datos (≈ `useServiceActions`).
-pub async fn remove(client: &Client, kind: ServiceKind, id: &str, delete_volumes: bool) -> Result<()> {
+/// Devolve o servizo borrado (co seu `environment`).
+pub async fn remove(client: &Client, kind: ServiceKind, id: &str, delete_volumes: bool) -> Result<Value> {
     let mut input = by_id(kind, id);
     let procedure = match kind {
         ServiceKind::Application => "delete",
@@ -126,10 +134,7 @@ pub async fn remove(client: &Client, kind: ServiceKind, id: &str, delete_volumes
         }
         _ => "remove",
     };
-    client
-        .mutate::<_, Value>(&format!("{}.{procedure}", kind.router()), &input)
-        .await
-        .map(drop)
+    client.mutate(&format!("{}.{procedure}", kind.router()), &input).await
 }
 
 /// `<router>.move { <tipo>Id, targetEnvironmentId }`.
@@ -147,16 +152,46 @@ pub async fn create(client: &Client, kind: ServiceKind, input: &Value) -> Result
     client.mutate(&format!("{}.create", kind.router()), input).await
 }
 
-pub mod bitbucket;
+/// `<router>.<procedure>({ <tipo>Id })` sen resposta (as mutations sen input propio).
+async fn mutate_by_id(client: &Client, kind: ServiceKind, procedure: &str, id: &str) -> Result<()> {
+    client
+        .mutate::<_, Value>(&format!("{}.{procedure}", kind.router()), &by_id(kind, id))
+        .await
+        .map(drop)
+}
 
-pub mod gitea;
+/// `<router>.cancelDeployment` (application/compose).
+pub async fn cancel_deployment(client: &Client, kind: ServiceKind, id: &str) -> Result<()> {
+    mutate_by_id(client, kind, "cancelDeployment", id).await
+}
 
-pub mod github;
+/// `<router>.clearDeployments` (application/compose).
+pub async fn clear_deployments(client: &Client, kind: ServiceKind, id: &str) -> Result<()> {
+    mutate_by_id(client, kind, "clearDeployments", id).await
+}
 
-pub mod gitlab;
+/// `<router>.killBuild` (application/compose).
+pub async fn kill_build(client: &Client, kind: ServiceKind, id: &str) -> Result<()> {
+    mutate_by_id(client, kind, "killBuild", id).await
+}
 
-pub mod preview_deployment;
+/// `<router>.cleanQueues` (application/compose).
+pub async fn clean_queues(client: &Client, kind: ServiceKind, id: &str) -> Result<()> {
+    mutate_by_id(client, kind, "cleanQueues", id).await
+}
 
-pub mod rollback;
+/// `<router>.refreshToken` (application/compose).
+pub async fn refresh_token(client: &Client, kind: ServiceKind, id: &str) -> Result<()> {
+    mutate_by_id(client, kind, "refreshToken", id).await
+}
 
-pub mod ssh_key;
+/// `<router>.saveEnvironment` para calquera tipo de servizo: `fields` son `env` e os
+/// campos propios do tipo (`createEnvFile` en compose, `buildArgs` en application...).
+pub async fn save_environment(client: &Client, kind: ServiceKind, id: &str, fields: Map<String, Value>) -> Result<()> {
+    let mut input = fields;
+    input.insert(kind.id_field().into(), id.into());
+    client
+        .mutate::<_, Value>(&format!("{}.saveEnvironment", kind.router()), &input)
+        .await
+        .map(drop)
+}

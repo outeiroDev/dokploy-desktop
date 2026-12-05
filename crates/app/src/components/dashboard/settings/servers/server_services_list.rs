@@ -73,7 +73,7 @@ impl ServerServices {
         let Some(kind) = service_kind(&service.kind) else { return };
         self.deleting_id = Some(service.id.clone());
         let (id, name) = (service.id.clone(), service.name.clone());
-        fetch(cx, move |c| async move { routers::remove(&c, kind, &id, false).await }, move |this: &mut Self, r, cx| {
+        fetch(cx, move |c| async move { routers::remove(&c, kind, &id, false).await.map(drop) }, move |this: &mut Self, r, cx| {
             this.deleting_id = None;
             match r {
                 Ok(()) => {

@@ -181,7 +181,7 @@ impl AddUserPermissions {
 
         if licensed {
             let providers = api::call(cx, |c| async move {
-                c.query::<Vec<GitProviderForPermissions>>("gitProvider.allForPermissions").await
+                dokploy_api::routers::git_provider::all_for_permissions(&c).await
             });
             let servers = api::call(cx, |c| async move { server::all_for_permissions(&c).await });
             cx.spawn(async move |this, cx| {

@@ -6,7 +6,6 @@ use dokploy_api::wss::terminal::LOCAL_SERVER_ID;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use serde_json::{Value, json};
 
 use super::local_server_config::LocalServerConfig;
 use super::terminal::Terminal;
@@ -47,12 +46,12 @@ impl Header {
             // `api.server.one` (só o nome).
             let id = server_id.clone();
             let request = api::call(cx, move |c| async move {
-                c.query_with::<_, Value>("server.one", &json!({ "serverId": id })).await
+                dokploy_api::routers::server::one(&c, &id).await
             });
             cx.spawn(async move |this, cx| {
                 if let Ok(server) = request.await {
                     this.update(cx, |this, cx| {
-                        this.name = server["name"].as_str().map(str::to_string);
+                        this.name = Some(server.name);
                         cx.notify();
                     })
                     .ok();

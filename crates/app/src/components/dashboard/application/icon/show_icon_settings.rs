@@ -156,14 +156,10 @@ impl ShowIconSettings {
         cx: &mut Context<Self>,
     ) {
         let kind = self.kind;
-        let mut input = serde_json::Map::new();
-        input.insert(kind.id_field().into(), self.service_id.clone().into());
-        input.insert("icon".into(), icon.clone().map_or(serde_json::Value::Null, Into::into));
-        let request = api::call(cx, move |c| async move {
-            c.mutate::<_, serde_json::Value>(&format!("{}.update", kind.router()), &input)
-                .await
-                .map(drop)
-        });
+        let id = self.service_id.clone();
+        let mut fields = serde_json::Map::new();
+        fields.insert("icon".into(), icon.clone().map_or(serde_json::Value::Null, Into::into));
+        let request = api::call(cx, move |c| async move { dokploy_api::routers::update(&c, kind, &id, fields).await });
         let removing = icon.is_none();
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;

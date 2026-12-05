@@ -2,15 +2,21 @@
 //! Só modelamos os campos que usa a UI; o resto ignórase ao deserializar.
 
 pub mod access_log;
+pub mod application;
 pub mod backups;
+pub mod bitbucket;
 pub mod compose;
 pub mod compose_template;
 pub mod database;
 pub mod deployment;
 pub mod destination;
-pub mod domain;
 pub mod docker;
+pub mod domain;
 pub mod environment;
+pub mod git_provider;
+pub mod gitea;
+pub mod github;
+pub mod gitlab;
 pub mod high_availability;
 pub mod monitoring;
 pub mod mount;
@@ -45,10 +51,3 @@ pub use server::ServerOption;
 pub use settings::{HomeStats, ServerTime, TreeItem, UpdateData, WebServerSettings};
 pub use tag::{ProjectTag, Tag};
 pub use user::{Member, Permissions, User};
-
-pub mod application;
-pub mod bitbucket;
-pub mod git_provider;
-pub mod gitea;
-pub mod github;
-pub mod gitlab;

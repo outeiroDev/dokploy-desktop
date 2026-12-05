@@ -75,15 +75,6 @@ pub struct GiteaSummary {
     pub is_configured: bool,
 }
 
-/// Elemento de `gitProvider.allForPermissions`.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct GitProviderOption {
-    pub git_provider_id: String,
-    pub name: String,
-    pub provider_type: String,
-}
-
 #[cfg(test)]
 mod tests {
     use super::GitProvider;

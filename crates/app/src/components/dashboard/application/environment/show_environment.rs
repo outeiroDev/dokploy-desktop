@@ -51,9 +51,7 @@ impl ShowEnvironment {
     fn refetch(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (kind, id) = (self.kind, self.id.clone());
         let request = api::call(cx, move |c| async move {
-            let mut input = serde_json::Map::new();
-            input.insert(kind.id_field().into(), id.into());
-            c.query_with::<_, Value>(&format!("{}.one", kind.router()), &input).await
+            dokploy_api::routers::one_value(&c, kind, &id).await
         });
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(data) = request.await {
@@ -107,8 +105,8 @@ impl ShowEnvironment {
             return;
         }
         let kind = self.kind;
+        let id = self.id.clone();
         let mut input = serde_json::Map::new();
-        input.insert(kind.id_field().into(), self.id.clone().into());
         input.insert("env".into(), self.env.read(cx).value(cx).into());
         if kind == ServiceKind::Compose {
             input.insert("createEnvFile".into(), self.create_env_file.into());
@@ -116,9 +114,7 @@ impl ShowEnvironment {
         self.pending = true;
         cx.notify();
         let request = api::call(cx, move |c| async move {
-            c.mutate::<_, Value>(&format!("{}.saveEnvironment", kind.router()), &input)
-                .await
-                .map(drop)
+            dokploy_api::routers::save_environment(&c, kind, &id, input).await
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;

@@ -6,7 +6,6 @@ use std::collections::{BTreeSet, HashMap};
 use dokploy_api::routers::{admin, server, settings};
 use dokploy_api::schema::server::MetricsConfig;
 use gpui_kit::component::input::{InputEvent, InputState};
-use serde_json::Value;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -124,7 +123,7 @@ impl SetupMonitoring {
         // `project.allForPermissions` + `extractServices`
         let filter = server_id.clone();
         // (a lista tipada de `project.all` non leva `appName` nin `serverId`: lese como JSON)
-        fetch(cx, |c| async move { c.query::<Vec<Value>>("project.all").await }, move |this: &mut Self, r, cx| {
+        fetch(cx, |c| async move { dokploy_api::routers::project::all_value(&c).await }, move |this: &mut Self, r, cx| {
             let mut set = BTreeSet::new();
             let mut ordered = Vec::new();
             let lists = ["applications", "compose", "postgres", "mysql", "mariadb", "mongo", "redis", "libsql"];

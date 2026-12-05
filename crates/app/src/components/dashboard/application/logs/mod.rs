@@ -18,9 +18,7 @@ pub fn tab(route: &Route, window: &mut Window, cx: &mut App) -> AnyView {
     cx.new(|cx| {
         let loader = LogsTab { view: None };
         let request = api::call(cx, move |c| async move {
-            let mut input = serde_json::Map::new();
-            input.insert(kind.id_field().into(), id.clone().into());
-            let data = c.query_with::<_, Value>(&format!("{}.one", kind.router()), &input).await?;
+            let data = dokploy_api::routers::one_value(&c, kind, &id).await?;
             Ok((data, id))
         });
         cx.spawn_in(window, async move |this, cx| {

@@ -8,6 +8,11 @@ use serde_json::{Map, Value, json};
 use crate::schema::notification::{Notification, NotificationType};
 use crate::{Client, Result};
 
+/// `notification.getEmailProviders`: os provedores `email`/`resend` (envío de invitacións).
+pub async fn get_email_providers(client: &Client) -> Result<Vec<Value>> {
+    client.query("notification.getEmailProviders").await
+}
+
 /// `notification.all`
 pub async fn all(client: &Client) -> Result<Vec<Notification>> {
     client.query("notification.all").await

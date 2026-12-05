@@ -327,7 +327,7 @@ impl EnvironmentPage {
     fn delete_service(&mut self, service: EnvService, volumes: bool, cx: &mut Context<Self>) {
         let toast = sonner::loading(format!("Deleting {}...", service.name), cx);
         let (kind, id) = (service.kind, service.id.clone());
-        let request = api::call(cx, move |c| async move { routers::remove(&c, kind, &id, volumes).await });
+        let request = api::call(cx, move |c| async move { routers::remove(&c, kind, &id, volumes).await.map(drop) });
         cx.spawn(async move |this, cx| {
             let result = request.await;
             this.update(cx, |this, cx| match result {
@@ -370,7 +370,7 @@ impl EnvironmentPage {
                     Bulk::Start => routers::start(&c, s.kind, &s.id).await,
                     Bulk::Stop => routers::stop(&c, s.kind, &s.id).await,
                     Bulk::Deploy => routers::deploy(&c, s.kind, &s.id).await,
-                    Bulk::Delete { volumes } => routers::remove(&c, s.kind, &s.id, *volumes).await,
+                    Bulk::Delete { volumes } => routers::remove(&c, s.kind, &s.id, *volumes).await.map(drop),
                     Bulk::Move { target } => routers::move_to(&c, s.kind, &s.id, target).await,
                 };
                 results.push((s.id, r.map_err(|e| form::error_message(&anyhow::Error::from(e)))));

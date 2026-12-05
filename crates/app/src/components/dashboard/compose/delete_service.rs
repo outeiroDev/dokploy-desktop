@@ -97,16 +97,9 @@ impl DeleteService {
         cx.notify();
 
         let kind = self.target.kind;
-        // application/compose usan `delete`; as bases de datos, `remove`.
-        let procedure = match kind {
-            ServiceKind::Application | ServiceKind::Compose => format!("{}.delete", kind.router()),
-            _ => format!("{}.remove", kind.router()),
-        };
-        let mut input = serde_json::Map::new();
-        input.insert(kind.id_field().into(), self.target.id.clone().into());
-        input.insert("deleteVolumes".into(), self.delete_volumes.into());
+        let (id, delete_volumes) = (self.target.id.clone(), self.delete_volumes);
         let request = api::call(cx, move |c| async move {
-            c.mutate::<_, serde_json::Value>(&procedure, &input).await
+            dokploy_api::routers::remove(&c, kind, &id, delete_volumes).await
         });
         let (project_id, environment_id) = (self.target.project_id.clone(), self.target.environment_id.clone());
         cx.spawn_in(window, async move |this, cx| {

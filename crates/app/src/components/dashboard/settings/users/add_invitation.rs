@@ -163,7 +163,7 @@ impl AddInvitation {
 
         if !session::session(cx).read(cx).is_cloud {
             let providers = api::call(cx, |c| async move {
-                c.query::<Vec<serde_json::Value>>("notification.getEmailProviders").await
+                dokploy_api::routers::notification::get_email_providers(&c).await
             });
             let target = notification.clone();
             cx.spawn_in(window, async move |_, cx| {
