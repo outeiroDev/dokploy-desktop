@@ -1,5 +1,5 @@
-//! ≈ `components/layouts/update-server.tsx`: aviso "Update Available" no pé do menú.
-//! Pendente: o diálogo `UpdateServer` que se abre ao premer.
+//! ≈ `components/layouts/update-server.tsx`: aviso "Update Available" no pé do menú, que
+//! abre o diálogo `UpdateServer` co `updateData` da sesión.
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -15,6 +15,10 @@ pub fn button(collapsed: bool) -> impl IntoElement {
             .variant(Variant::Outline)
             .size(if collapsed { Size::IconXs } else { Size::Default })
             .full_width()
+            .on_click(|_, window, cx| {
+                let update = crate::utils::session::session(cx).read(cx).update.clone();
+                crate::components::dashboard::settings::web_server::update_server::open(Some(update), window, cx);
+            })
             .child(icon(Lucide::Download))
             .when(!collapsed, |el| {
                 el.child(div().font_weight(FontWeight::MEDIUM).child("Update Available"))

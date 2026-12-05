@@ -188,3 +188,25 @@ pub async fn get_stack_containers_by_app_name(
         .query_with("docker.getStackContainersByAppName", &AppNameInput { app_name, server_id })
         .await
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppLabelInput<'a> {
+    app_name: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    server_id: Option<&'a str>,
+    /// `standalone` | `swarm`
+    r#type: &'a str,
+}
+
+/// `docker.getContainersByAppLabel` (`ShowModalLogs` do servidor web: `dokploy`, `dokploy-traefik`).
+pub async fn get_containers_by_app_label(
+    client: &Client,
+    app_name: &str,
+    server_id: Option<&str>,
+    r#type: &str,
+) -> Result<Vec<crate::schema::application::AppContainer>> {
+    client
+        .query_with("docker.getContainersByAppLabel", &AppLabelInput { app_name, server_id, r#type })
+        .await
+}
