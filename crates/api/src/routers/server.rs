@@ -21,3 +21,14 @@ pub async fn with_ssh_key_options(client: &Client) -> Result<Vec<crate::schema::
 pub async fn build_servers(client: &Client) -> Result<Vec<crate::schema::ServerOption>> {
     client.query("server.buildServers").await
 }
+
+/// `server.publicIp`: IP pública do servidor de Dokploy.
+pub async fn public_ip(client: &Client) -> Result<String> {
+    client.query::<Option<String>>("server.publicIp").await.map(Option::unwrap_or_default)
+}
+
+/// `server.one(...).enableDockerCleanup` (o que le `ToggleDockerCleanup` dun servidor remoto).
+pub async fn enable_docker_cleanup(client: &Client, server_id: &str) -> Result<bool> {
+    let server: serde_json::Value = client.query_with("server.one", &[("serverId", server_id)]).await?;
+    Ok(server.get("enableDockerCleanup").and_then(serde_json::Value::as_bool).unwrap_or(false))
+}
