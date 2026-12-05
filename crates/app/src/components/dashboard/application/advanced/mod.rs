@@ -22,7 +22,7 @@ use dokploy_api::schema::ServiceKind;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
-use crate::components::shared::placeholder::pending_from;
+use crate::components::dashboard::networks::assign_networks::AssignNetworks;
 use crate::router::Route;
 use crate::utils::api;
 
@@ -96,17 +96,8 @@ pub fn reload(service: &Entity<ServiceData>, cx: &mut App) {
     service.update(cx, |s, cx| s.reload(cx));
 }
 
-/// Tarxeta dun compoñente doutra carpeta de Dokploy aínda sen portar.
-fn pending_card(title: &'static str, port_from: &'static [&'static str], cx: &App) -> AnyElement {
-    form::card()
-        .child(crate::components::ui::card::card_header().child(form::header_text(title, "Pendente de portar")))
-        .child(crate::components::ui::card::card_content().child(pending_from(port_from, cx)))
-        .into_any_element()
-}
-
 /// A pestana: `<TabsContent value="advanced"><div className="flex flex-col gap-4 pt-2.5">`.
 pub struct AdvancedTab {
-    kind: ServiceKind,
     cards: Vec<AnyView>,
 }
 
@@ -131,6 +122,7 @@ impl AdvancedTab {
                 );
                 cards.push(cx.new(|cx| show_resources::ShowResources::new(service.clone(), window, cx)).into());
                 cards.push(cx.new(|cx| volumes::show_volumes::ShowVolumes::new(service.clone(), cx)).into());
+                cards.push(cx.new(|cx| AssignNetworks::new(service.clone(), window, cx)).into());
                 cards.push(cx.new(|cx| redirects::show_redirects::ShowRedirects::new(service.clone(), cx)).into());
                 cards.push(cx.new(|cx| security::show_security::ShowSecurity::new(service.clone(), window, cx)).into());
                 cards.push(cx.new(|cx| ports::show_port::ShowPorts::new(service.clone(), cx)).into());
@@ -153,22 +145,13 @@ impl AdvancedTab {
             }
             _ => {}
         }
-        Self { kind, cards }
+        Self { cards }
     }
 }
 
 impl Render for AdvancedTab {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut children: Vec<AnyElement> = self.cards.iter().map(|c| c.clone().into_any_element()).collect();
-        // Compoñentes que Dokploy pon nesta pestana pero viven noutras carpetas.
-        if self.kind == ServiceKind::Application {
-            // `<AssignNetworks>` vai despois de `<ShowVolumes>`.
-            children.insert(
-                6,
-                pending_card("Networks", &["dashboard/networks/assign-networks.tsx"], cx),
-            );
-        }
-        div().flex().flex_col().gap_4().pt_2p5().w_full().children(children)
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().flex().flex_col().gap_4().pt_2p5().w_full().children(self.cards.iter().cloned())
     }
 }
 
