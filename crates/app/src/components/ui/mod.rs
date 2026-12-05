@@ -2,7 +2,6 @@
 //! mesmas clases que en Dokploy. Usámolas en vez das de `gpui-kit` cando hai que
 //! clavar o aspecto.
 
-pub mod alert_dialog;
 pub mod avatar;
 pub mod badge;
 pub mod button;

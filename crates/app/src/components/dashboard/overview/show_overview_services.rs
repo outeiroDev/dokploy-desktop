@@ -15,8 +15,8 @@ use gpui_kit::*;
 use super::{empty_state, loading_state, pagination};
 use crate::components::icons::data_tools_icons::db_engine_icon;
 use crate::components::shared::date_tooltip::date_tooltip_str as date_tooltip;
+use crate::components::shared::dialog_action;
 use crate::components::shared::status_tooltip::status_tooltip;
-use crate::components::ui::alert_dialog::AlertDialog;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::select::{Select, SelectEvent};
@@ -96,7 +96,6 @@ pub struct ShowOverviewServices {
     page_index: usize,
     open_menu: Option<String>,
     menu_closed_at: Option<Instant>,
-    confirm: Option<(OverviewService, Action)>,
     _subscriptions: Vec<Subscription>,
     _load: Option<Task<()>>,
 }
@@ -171,7 +170,6 @@ impl ShowOverviewServices {
             page_index: 0,
             open_menu: None,
             menu_closed_at: None,
-            confirm: None,
             _subscriptions: subscriptions,
             _load: None,
         };
@@ -417,9 +415,9 @@ impl ShowOverviewServices {
                 .child(dropdown_menu::label(service.name.clone()))
                 .child(
                     dropdown_menu::item("svc-menu-deploy")
-                        .on_click(cx.listener(move |this, _, _, cx| {
+                        .on_click(cx.listener(move |this, _, window, cx| {
                             this.open_menu = None;
-                            this.confirm = Some((deploy.clone(), Action::Deploy));
+                            this.open_confirm(deploy.clone(), Action::Deploy, window, cx);
                             cx.notify();
                         }))
                         .child(icon(Lucide::RefreshCw))
@@ -429,9 +427,9 @@ impl ShowOverviewServices {
                     dropdown_menu::item("svc-menu-stop")
                         // `text-orange-500`
                         .text_color(rgb(0xff6900))
-                        .on_click(cx.listener(move |this, _, _, cx| {
+                        .on_click(cx.listener(move |this, _, window, cx| {
                             this.open_menu = None;
-                            this.confirm = Some((stop.clone(), Action::Stop));
+                            this.open_confirm(stop.clone(), Action::Stop, window, cx);
                             cx.notify();
                         }))
                         .child(icon(Lucide::Ban))
@@ -443,46 +441,34 @@ impl ShowOverviewServices {
         div().relative().child(trigger).children(menu).into_any_element()
     }
 
-    fn render_confirm(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let (service, action) = self.confirm.clone()?;
+    /// `DialogAction`: "Deploy" (por defecto) e "Stop" (destructiva).
+    fn open_confirm(&self, service: OverviewService, action: Action, window: &mut Window, cx: &mut Context<Self>) {
         let this = cx.entity().downgrade();
-        let cancel = this.clone();
-        let dialog = match action {
-            Action::Deploy => AlertDialog::new(
-                "Deploy Service",
-                format!("Are you sure you want to deploy \"{}\"?", service.name),
-            )
-            .default_type(),
-            Action::Stop => AlertDialog::new(
-                "Stop Service",
-                format!("Are you sure you want to stop \"{}\"?", service.name),
-            ),
+        let name = service.name.clone();
+        let on_confirm = move |_: &mut Window, cx: &mut App| {
+            this.update(cx, |this, cx| this.handle_action(service.clone(), action, cx)).ok();
         };
-        Some(
-            dialog
-                .on_cancel(move |_, cx| {
-                    cancel
-                        .update(cx, |this, cx| {
-                            this.confirm = None;
-                            cx.notify();
-                        })
-                        .ok();
-                })
-                .on_confirm(move |_, cx| {
-                    this.update(cx, |this, cx| {
-                        this.confirm = None;
-                        this.handle_action(service.clone(), action, cx);
-                    })
-                    .ok();
-                })
-                .render(window)
-                .into_any_element(),
-        )
+        match action {
+            Action::Deploy => dialog_action::confirm(
+                window,
+                cx,
+                "Deploy Service",
+                format!("Are you sure you want to deploy \"{name}\"?"),
+                on_confirm,
+            ),
+            Action::Stop => dialog_action::confirm_destructive(
+                window,
+                cx,
+                "Stop Service",
+                format!("Are you sure you want to stop \"{name}\"?"),
+                on_confirm,
+            ),
+        }
     }
 }
 
 impl Render for ShowOverviewServices {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let filtered = self.filtered(cx);
         let page_size: usize = self.page_size.read(cx).value().parse().unwrap_or(50);
         let page_count = filtered.len().div_ceil(page_size).max(1);
@@ -575,6 +561,5 @@ impl Render for ShowOverviewServices {
 
         card::sidebar_card()
             .child(card::inner().p_6().gap_4().child(header).child(body))
-            .children(self.render_confirm(window, cx))
     }
 }

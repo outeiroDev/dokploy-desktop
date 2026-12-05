@@ -32,24 +32,6 @@ impl Entry {
             dropdown_items: Vec::new(),
         }
     }
-
-    #[allow(dead_code)] // usábao `ServiceTabs`; as páxinas de servizo xa usan `AdvanceBreadcrumb`
-    pub fn page(name: impl Into<SharedString>) -> Self {
-        Self {
-            name: name.into(),
-            href: None,
-            dropdown_items: Vec::new(),
-        }
-    }
-
-    #[allow(dead_code)] // a páxina de ambiente xa usa `AdvanceBreadcrumb`
-    pub fn dropdown(name: impl Into<SharedString>, items: Vec<(SharedString, Route)>) -> Self {
-        Self {
-            name: name.into(),
-            href: None,
-            dropdown_items: items,
-        }
-    }
 }
 
 #[derive(IntoElement)]

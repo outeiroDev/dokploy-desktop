@@ -10,7 +10,6 @@ pub mod json_dialog;
 pub mod placeholder;
 pub mod server_filter;
 pub mod service_type_icon;
-pub mod status;
 pub mod status_tooltip;
 pub mod tag_badge;
 pub mod tag_selector;

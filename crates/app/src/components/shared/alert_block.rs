@@ -6,7 +6,6 @@ use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::{color, radius};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)] // as catro variantes de Dokploy; aínda non se usan todas
 pub enum AlertType {
     Info,
     Success,
