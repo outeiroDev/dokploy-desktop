@@ -91,8 +91,8 @@ impl GpuSupport {
     }
 }
 
-/// `<StatusRow label isEnabled description />`
-fn status_row(label: &'static str, enabled: bool, description: String) -> Div {
+/// `<StatusRow label isEnabled description />` (tamén a usa `ValidateServer`).
+pub fn status_row(label: &'static str, enabled: bool, description: String) -> Div {
     let tint = if enabled { color::green_500() } else { color::red_500() };
     div()
         .flex()
@@ -119,7 +119,8 @@ fn value_row(label: &'static str, value: String) -> Div {
         .child(div().text_sm().text_color(color::muted_foreground()).child(value))
 }
 
-fn section(title: &'static str, description: &'static str, rows: Vec<Div>) -> Div {
+/// Bloque `border rounded-lg p-4` con título e descrición (tamén en `ValidateServer`).
+pub fn section(title: &'static str, description: &'static str, rows: Vec<Div>) -> Div {
     div()
         .flex()
         .flex_col()

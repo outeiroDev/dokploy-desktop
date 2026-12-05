@@ -4,6 +4,7 @@
 
 pub mod fix_certificate_conflicts;
 pub mod show_dokploy_actions;
+pub mod show_server_actions;
 pub mod show_storage_actions;
 pub mod show_traefik_actions;
 pub mod toggle_docker_cleanup;

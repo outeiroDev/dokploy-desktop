@@ -77,6 +77,12 @@ impl Select {
         &self.value
     }
 
+    /// Cambia o valor dende fóra (p.ex. ao cargar o formulario), sen emitir `Change`.
+    pub fn set_value(&mut self, value: impl Into<SharedString>, cx: &mut Context<Self>) {
+        self.value = value.into();
+        cx.notify();
+    }
+
     fn select(&mut self, value: SharedString, cx: &mut Context<Self>) {
         self.open = false;
         if value != self.value {

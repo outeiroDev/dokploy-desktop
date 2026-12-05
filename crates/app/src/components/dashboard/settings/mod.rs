@@ -11,6 +11,7 @@ pub mod profile;
 pub mod servers;
 pub mod sessions;
 pub mod shell;
+pub mod ssh_keys;
 pub mod use_health_check_after_mutation;
 pub mod users;
 pub mod web_domain;

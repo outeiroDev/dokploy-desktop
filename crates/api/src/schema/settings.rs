@@ -79,6 +79,9 @@ pub struct WebServerSettings {
     pub lets_encrypt_email: Option<String>,
     #[serde(default)]
     pub enable_docker_cleanup: bool,
+    /// `metricsConfig` (o `SetupMonitoring` do servidor de Dokploy).
+    #[serde(default)]
+    pub metrics_config: Option<crate::schema::server::MetricsConfig>,
 }
 
 /// Porto adicional de Traefik (`settings.getTraefikPorts` / `updateTraefikPorts`).
