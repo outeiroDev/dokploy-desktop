@@ -14,6 +14,7 @@ pub mod docker_image;
 pub mod docker_volume;
 pub mod domain;
 pub mod environment;
+pub mod git_provider;
 pub mod libsql;
 pub mod mariadb;
 pub mod mongo;

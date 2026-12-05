@@ -43,3 +43,8 @@ pub use tag::{ProjectTag, Tag};
 pub use user::{Member, Permissions, User};
 
 pub mod application;
+pub mod bitbucket;
+pub mod git_provider;
+pub mod gitea;
+pub mod github;
+pub mod gitlab;

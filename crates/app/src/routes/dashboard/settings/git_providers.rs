@@ -2,9 +2,8 @@
 
 use gpui_kit::*;
 
-use crate::components::shared::placeholder::Placeholder;
-use crate::router::{Route, Settings};
+use crate::components::dashboard::settings::git::show_git_providers::ShowGitProviders;
 
-pub fn page(_: &mut Window, cx: &mut App) -> AnyView {
-    Placeholder::view(Route::Settings(Settings::GitProviders), &["dashboard/settings/git"], cx)
+pub fn page(window: &mut Window, cx: &mut App) -> AnyView {
+    cx.new(|cx| ShowGitProviders::new(window, cx)).into()
 }
