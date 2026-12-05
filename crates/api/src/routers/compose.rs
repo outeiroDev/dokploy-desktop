@@ -118,45 +118,11 @@ pub struct PreviewTemplate {
     pub server_id: Option<String>,
 }
 
-/// Resultado de `compose.previewTemplate`: o compose e o que se vai crear.
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct TemplateInfo {
-    #[serde(default)]
-    pub compose: String,
-    pub template: TemplateDetails,
-}
-
-#[derive(Debug, Clone, Default, serde::Deserialize)]
-pub struct TemplateDetails {
-    #[serde(default)]
-    pub domains: Vec<TemplateDomain>,
-    #[serde(default)]
-    pub envs: Vec<String>,
-    #[serde(default)]
-    pub mounts: Vec<TemplateMount>,
-}
-
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TemplateDomain {
-    pub service_name: String,
-    #[serde(default)]
-    pub port: Value,
-    #[serde(default)]
-    pub path: Option<String>,
-    #[serde(default)]
-    pub host: Option<String>,
-}
-
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TemplateMount {
-    pub file_path: String,
-    #[serde(default)]
-    pub content: String,
-}
-
-pub async fn preview_template(client: &Client, input: &PreviewTemplate) -> Result<TemplateInfo> {
+/// `compose.previewTemplate`: o compose e o que se vai crear (mesma forma ca `processTemplate`).
+pub async fn preview_template(
+    client: &Client,
+    input: &PreviewTemplate,
+) -> Result<crate::schema::compose_template::ProcessedTemplate> {
     client.mutate("compose.previewTemplate", input).await
 }
 

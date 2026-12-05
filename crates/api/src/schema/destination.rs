@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 pub struct Destination {
     #[serde(default)]
     pub destination_id: String,
+    #[serde(default)]
     pub name: String,
     #[serde(default)]
     pub encryption_enabled: bool,

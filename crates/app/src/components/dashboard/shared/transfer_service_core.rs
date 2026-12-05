@@ -69,7 +69,7 @@ impl Transfer {
         cx.notify();
         let (tx, mut rx) = mpsc::unbounded::<String>();
         let request = api::call(cx, move |c| async move {
-            transfer::start_core(&c, kind.router(), &service_id, target.as_deref(), remove_source_data, tx).await
+            transfer::start(&c, kind.router(), &service_id, target.as_deref(), remove_source_data, tx).await
         });
         self._task = Some(cx.spawn_in(window, async move |this, cx| {
             while let Some(line) = rx.next().await {

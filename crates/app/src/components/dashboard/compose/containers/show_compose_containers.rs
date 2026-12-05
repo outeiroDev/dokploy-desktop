@@ -3,7 +3,7 @@
 //! start, stop, kill).
 
 use dokploy_api::routers::docker;
-use dokploy_api::schema::application::AppContainer;
+use dokploy_api::schema::docker::AppContainer;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::button::{Button as KitButton, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};

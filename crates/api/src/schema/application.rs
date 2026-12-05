@@ -5,6 +5,8 @@
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
+use super::domain::Domain;
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Application {
@@ -206,40 +208,6 @@ pub struct SshKeyOption {
 pub struct RegistryOption {
     pub registry_id: String,
     pub registry_name: String,
-}
-
-/// Contedor de `docker.getContainersByAppNameMatch` / `docker.getServiceContainersByAppName`.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct AppContainer {
-    pub container_id: String,
-    pub name: String,
-    pub state: String,
-    pub status: Option<String>,
-    pub node: Option<String>,
-    pub current_state: Option<String>,
-    pub error: Option<String>,
-}
-
-/// `domain.one`
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Domain {
-    pub domain_id: String,
-    pub host: String,
-    pub path: Option<String>,
-    pub port: Option<i64>,
-    pub https: bool,
-    pub certificate_type: Option<String>,
-    pub custom_cert_resolver: Option<String>,
-}
-
-/// `domain.restriction`: `null` se a organización non restrinxe dominios.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct DomainRestriction {
-    pub patterns: Vec<String>,
-    pub require_https: bool,
 }
 
 /// `previewDeployment.all` / `previewDeployment.one`

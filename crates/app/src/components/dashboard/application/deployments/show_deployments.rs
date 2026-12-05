@@ -8,7 +8,6 @@
 use std::collections::HashSet;
 
 use dokploy_api::routers::deployment;
-use dokploy_api::schema::schedule::ScheduleDeployment;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -45,7 +44,7 @@ pub fn status_color(status: &str) -> Hsla {
 
 pub struct StaticDeployments {
     kind: &'static str,
-    deployments: Vec<ScheduleDeployment>,
+    deployments: Vec<ServiceDeployment>,
     server_id: Option<String>,
     removing: HashSet<String>,
     on_changed: crate::utils::Callback,
@@ -54,7 +53,7 @@ pub struct StaticDeployments {
 /// Abre o diálogo "Deployments" (`kind`: "schedule", "backup"...).
 pub fn open(
     kind: &'static str,
-    deployments: Vec<ScheduleDeployment>,
+    deployments: Vec<ServiceDeployment>,
     server_id: Option<String>,
     on_changed: crate::utils::Callback,
     window: &mut Window,
@@ -174,7 +173,7 @@ impl Render for StaticDeployments {
                                 .items_center()
                                 .gap_2()
                                 .text_sm()
-                                .child(date_tooltip(("deployment-date", index), d.created_at))
+                                .child(date_tooltip(("deployment-date", index), d.created_at.unwrap_or_default()))
                                 .when_some(duration, |el, duration| {
                                     el.child(
                                         badge(BadgeVariant::Outline, duration)
@@ -341,7 +340,7 @@ impl ShowDeployments {
             loop {
                 let id = poll_id.clone();
                 let Ok(request) = this.update(cx, |_, cx| {
-                    api::call(cx, move |c| async move { deployment::all_by_type_core(&c, &id, kind).await })
+                    api::call(cx, move |c| async move { deployment::all_by_type(&c, &id, kind).await })
                 }) else {
                     break;
                 };

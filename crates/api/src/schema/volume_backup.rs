@@ -77,42 +77,12 @@ pub struct VolumeBackupInput {
     pub owner: std::collections::BTreeMap<String, String>,
 }
 
-/// Elemento de `destination.all` (só o que usan os selectores).
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Destination {
-    pub destination_id: String,
-    pub name: String,
-    pub encryption_enabled: bool,
-}
-
 /// Volume de `mounts.allNamedByApplicationId` / `compose.loadMountsByService`.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct NamedMount {
     #[serde(rename = "Name")]
     pub name: Option<String>,
-}
-
-/// Ficheiro de `rclone lsjson` (`backup.listBackupFiles`).
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
-pub struct BackupFile {
-    #[serde(rename = "Path")]
-    pub path: String,
-    #[serde(rename = "Size")]
-    pub size: f64,
-    #[serde(rename = "IsDir")]
-    pub is_dir: bool,
-    #[serde(rename = "Hashes")]
-    pub hashes: Option<Hashes>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
-pub struct Hashes {
-    #[serde(rename = "MD5")]
-    pub md5: Option<String>,
 }
 
 #[cfg(test)]

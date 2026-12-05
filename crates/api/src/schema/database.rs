@@ -5,6 +5,7 @@
 use serde::Deserialize;
 
 use crate::schema::backups::Backup;
+use crate::schema::mount::Mount;
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -68,14 +69,4 @@ pub struct DatabaseServer {
     /// `active` | `inactive`
     #[serde(default)]
     pub server_status: Option<String>,
-}
-
-/// `mounts` (só o que usa o aviso de `ShowCustomCommand`).
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Mount {
-    #[serde(rename = "type")]
-    pub kind: String,
-    #[serde(default)]
-    pub mount_path: String,
 }

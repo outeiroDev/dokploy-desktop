@@ -37,7 +37,7 @@ fn mount_path_warning(kind: ServiceKind, image: &str, data: &Database) -> Option
     let data_mounts: Vec<&str> = data
         .mounts
         .iter()
-        .filter(|m| m.kind == "volume")
+        .filter(|m| m.r#type == "volume")
         .map(|m| m.mount_path.as_str())
         .filter(|p| *p == "/var/lib/postgresql" || p.starts_with("/var/lib/postgresql/"))
         .collect();

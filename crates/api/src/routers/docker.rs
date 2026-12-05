@@ -129,22 +129,9 @@ pub async fn get_service_containers_by_app_name(
     client: &Client,
     app_name: &str,
     server_id: Option<&str>,
-) -> Result<Vec<crate::schema::application::AppContainer>> {
+) -> Result<Vec<crate::schema::docker::AppContainer>> {
     client
         .query_with("docker.getServiceContainersByAppName", &AppNameInput { app_name, server_id })
-        .await
-}
-
-// --- Variantes de app-core (outra forma de resposta) ---
-
-/// `docker.getContainersByAppNameMatch` (modo "Native").
-pub async fn get_containers_by_app_name_match_core(
-    client: &Client,
-    app_name: &str,
-    server_id: Option<&str>,
-) -> Result<Vec<crate::schema::application::AppContainer>> {
-    client
-        .query_with("docker.getContainersByAppNameMatch", &AppNameInput { app_name, server_id })
         .await
 }
 
@@ -169,7 +156,7 @@ pub async fn get_compose_containers(
     app_name: &str,
     app_type: &str,
     server_id: Option<&str>,
-) -> Result<Vec<crate::schema::application::AppContainer>> {
+) -> Result<Vec<crate::schema::docker::AppContainer>> {
     client
         .query_with(
             "docker.getContainersByAppNameMatch",
@@ -183,7 +170,7 @@ pub async fn get_stack_containers_by_app_name(
     client: &Client,
     app_name: &str,
     server_id: Option<&str>,
-) -> Result<Vec<crate::schema::application::AppContainer>> {
+) -> Result<Vec<crate::schema::docker::AppContainer>> {
     client
         .query_with("docker.getStackContainersByAppName", &AppNameInput { app_name, server_id })
         .await
@@ -205,7 +192,7 @@ pub async fn get_containers_by_app_label(
     app_name: &str,
     server_id: Option<&str>,
     r#type: &str,
-) -> Result<Vec<crate::schema::application::AppContainer>> {
+) -> Result<Vec<crate::schema::docker::AppContainer>> {
     client
         .query_with("docker.getContainersByAppLabel", &AppLabelInput { app_name, server_id, r#type })
         .await

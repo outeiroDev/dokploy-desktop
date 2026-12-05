@@ -4,7 +4,8 @@
 use std::collections::HashMap;
 
 use dokploy_api::routers::{compose, destination, mounts, volume_backups};
-use dokploy_api::schema::volume_backup::{Destination, VolumeBackup, VolumeBackupInput};
+use dokploy_api::schema::destination::Destination;
+use dokploy_api::schema::volume_backup::{VolumeBackup, VolumeBackupInput};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
@@ -166,7 +167,7 @@ impl HandleVolumeBackups {
         }
 
         // `api.destination.all`
-        let request = api::call(cx, |c| async move { destination::all_volume(&c).await });
+        let request = api::call(cx, |c| async move { destination::all(&c).await });
         cx.spawn_in(window, async move |this, cx| {
             let list = request.await.unwrap_or_default();
             this.update_in(cx, |this, window, cx| {

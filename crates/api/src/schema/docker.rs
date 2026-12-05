@@ -372,12 +372,17 @@ mod tests {
     }
 }
 
-/// `docker.getContainersByAppNameMatch` / `getContainersByAppLabel`: `{ containerId, name, state, status }`.
+/// Contedor de `docker.getContainersByAppNameMatch` / `getContainersByAppLabel`
+/// (`{ containerId, name, state, status }`) e tarefa de `docker.getServiceContainersByAppName`
+/// (engade `node`, `currentState` e `error`).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AppContainer {
     pub container_id: String,
     pub name: String,
     pub state: String,
-    pub status: String,
+    pub status: Option<String>,
+    pub node: Option<String>,
+    pub current_state: Option<String>,
+    pub error: Option<String>,
 }

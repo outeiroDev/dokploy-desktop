@@ -2,10 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Fila de `mount` (`application.one().mounts`, `mounts.one`).
+/// Fila de `mount` (`application.one().mounts`, `<db>.one().mounts`, `mounts.one`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Mount {
+    #[serde(default)]
     pub mount_id: String,
     /// `bind` | `volume` | `file`
     pub r#type: String,

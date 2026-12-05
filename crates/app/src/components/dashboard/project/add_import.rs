@@ -1,7 +1,8 @@
 //! ≈ `components/dashboard/project/add-import.tsx`: "Import Compose" dende un export
 //! en base64, con vista previa (compose, dominios, variables, mounts) antes de importar.
 
-use dokploy_api::routers::compose::{self, CreateCompose, PreviewTemplate, TemplateInfo, TemplateMount};
+use dokploy_api::routers::compose::{self, CreateCompose, PreviewTemplate};
+use dokploy_api::schema::compose_template::{ProcessedTemplate, TemplateMount};
 use dokploy_api::schema::ServerOption;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{Editor, EditorState, Input, InputEvent, InputState, Textarea, TextareaState};
@@ -221,7 +222,7 @@ fn tile() -> Div {
 }
 
 /// "Template Information": vista previa antes de importar (`max-w-[60vw]`).
-fn open_preview(info: TemplateInfo, request: ImportRequest, window: &mut Window, cx: &mut App) {
+fn open_preview(info: ProcessedTemplate, request: ImportRequest, window: &mut Window, cx: &mut App) {
     let compose = code_view(info.compose.clone(), "yaml", window, cx);
     let importing = cx.new(|_| false);
     let width = window.viewport_size().width * 0.6;
@@ -282,10 +283,7 @@ fn open_preview(info: TemplateInfo, request: ImportRequest, window: &mut Window,
                                 .gap_4()
                                 .child(section_title(Lucide::Earth, "Domains"))
                                 .children(t.domains.iter().map(|d| {
-                                    let port = match &d.port {
-                                        serde_json::Value::String(s) => s.clone(),
-                                        other => other.to_string(),
-                                    };
+                                    let port = d.port_label();
                                     tile()
                                         .p_3()
                                         .child(div().font_weight(FontWeight::MEDIUM).child(d.service_name.clone()))

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use dokploy_api::routers::{backup, destination, volume_backups};
-use dokploy_api::schema::volume_backup::BackupFile;
+use dokploy_api::schema::backups::BackupObject;
 use futures::StreamExt as _;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -122,7 +122,7 @@ impl RestoreVolumeBackups {
         ];
 
         // `api.destination.all`
-        let request = api::call(cx, |c| async move { destination::all_volume(&c).await });
+        let request = api::call(cx, |c| async move { destination::all(&c).await });
         cx.spawn_in(window, async move |this, cx| {
             let list = request.await.unwrap_or_default();
             this.update_in(cx, |this, window, cx| {
@@ -316,7 +316,7 @@ pub struct FilePicker {
     server_id: Option<String>,
     destination_id: Option<String>,
     search: Entity<InputState>,
-    files: Vec<BackupFile>,
+    files: Vec<BackupObject>,
     selected: String,
     loading: bool,
     _subscription: Subscription,
@@ -364,7 +364,7 @@ impl FilePicker {
         self.loading = true;
         cx.notify();
         let request = api::call(cx, move |c| async move {
-            backup::list_volume_backup_files(&c, &destination_id, &search, server_id.as_deref()).await
+            backup::list_backup_files(&c, &destination_id, &search, server_id.as_deref()).await
         });
         self._debounce = Some(cx.spawn(async move |this, cx| {
             let result = request.await;
@@ -377,7 +377,7 @@ impl FilePicker {
         }));
     }
 
-    fn select(&mut self, file: &BackupFile, window: &mut Window, cx: &mut Context<Self>) {
+    fn select(&mut self, file: &BackupObject, window: &mut Window, cx: &mut Context<Self>) {
         self.selected = file.path.clone();
         cx.emit(FileSelected(file.path.clone()));
         // Un directorio entra nel; un ficheiro queda como busca.
@@ -451,7 +451,7 @@ impl Render for FilePicker {
                                 .gap_4()
                                 .text_xs()
                                 .text_color(muted)
-                                .child(format!("Size: {}", format_bytes(file.size)))
+                                .child(format!("Size: {}", format_bytes(file.size as f64)))
                                 .when(file.is_dir, |el| el.child(div().text_color(color::blue_500()).child("Directory")))
                                 .when_some(file.hashes.as_ref().and_then(|h| h.md5.clone()), |el, md5| {
                                     el.child(format!("MD5: {md5}"))

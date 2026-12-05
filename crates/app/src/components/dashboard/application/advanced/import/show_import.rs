@@ -270,7 +270,7 @@ impl Render for TemplateInfo {
                                         .gap_1()
                                         .text_sm()
                                         .text_color(color::muted_foreground())
-                                        .child(format!("Port: {}", d.port))
+                                        .child(format!("Port: {}", d.port_label()))
                                         .when_some(d.host.clone().filter(|h| !h.is_empty()), |el, h| {
                                             el.child(format!("Host: {h}"))
                                         })

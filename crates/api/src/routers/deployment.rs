@@ -39,7 +39,7 @@ pub async fn all_by_type(
     client: &Client,
     id: &str,
     kind: &str,
-) -> Result<Vec<crate::schema::schedule::ScheduleDeployment>> {
+) -> Result<Vec<crate::schema::deployment::ServiceDeployment>> {
     client.query_with("deployment.allByType", &[("id", id), ("type", kind)]).await
 }
 
@@ -51,17 +51,4 @@ pub async fn kill_process(client: &Client, deployment_id: &str) -> Result<()> {
         )
         .await
         .map(drop)
-}
-
-// --- Variantes de app-core (outra forma de resposta) ---
-
-/// `deployment.allByType` (`type`: application, compose, previewDeployment, schedule...).
-pub async fn all_by_type_core(
-    client: &Client,
-    id: &str,
-    kind: &str,
-) -> Result<Vec<crate::schema::deployment::ServiceDeployment>> {
-    client
-        .query_with("deployment.allByType", &[("id", id), ("type", kind)])
-        .await
 }

@@ -1,7 +1,8 @@
 //! `packages/server/src/db/schema/schedule.ts` (co `with` de `schedule.list`).
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+
+use crate::schema::deployment::ServiceDeployment;
 
 /// `scheduleType`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +58,7 @@ pub struct Schedule {
     #[serde(default)]
     pub compose: Option<ScheduleService>,
     #[serde(default)]
-    pub deployments: Vec<ScheduleDeployment>,
+    pub deployments: Vec<ServiceDeployment>,
 }
 
 impl Schedule {
@@ -79,28 +80,6 @@ impl Schedule {
 pub struct ScheduleService {
     #[serde(default)]
     pub server_id: Option<String>,
-}
-
-/// Fila de `deployment` dun schedule (`deployments` en `schedule.list`).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ScheduleDeployment {
-    pub deployment_id: String,
-    #[serde(default)]
-    pub title: Option<String>,
-    #[serde(default)]
-    pub description: Option<String>,
-    #[serde(default)]
-    pub status: Option<String>,
-    #[serde(default)]
-    pub log_path: Option<String>,
-    pub created_at: DateTime<Utc>,
-    #[serde(default)]
-    pub started_at: Option<DateTime<Utc>>,
-    #[serde(default)]
-    pub finished_at: Option<DateTime<Utc>>,
-    #[serde(default)]
-    pub error_message: Option<String>,
 }
 
 /// Entrada de `schedule.create` / `schedule.update` (`createScheduleSchema`).

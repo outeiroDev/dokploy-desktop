@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::schema::destination::Destination;
-use crate::schema::schedule::ScheduleDeployment;
+use crate::schema::deployment::ServiceDeployment;
 
 /// Unha fila de `backups` (con `destination` e `deployments`, como vén en `<db>.one`).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -42,7 +42,7 @@ pub struct Backup {
     #[serde(default)]
     pub destination: Option<Destination>,
     #[serde(default)]
-    pub deployments: Vec<ScheduleDeployment>,
+    pub deployments: Vec<ServiceDeployment>,
 }
 
 /// Entrada de `backup.create` (`apiCreateBackup`) e `backup.update` (`apiUpdateBackup`).

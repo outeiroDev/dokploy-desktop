@@ -2,7 +2,8 @@
 //! crear ou editar o dominio dunha preview.
 
 use dokploy_api::routers::{domain, preview_deployment};
-use dokploy_api::schema::application::{DomainRestriction, PreviewDeployment};
+use dokploy_api::schema::application::PreviewDeployment;
+use dokploy_api::schema::domain::DomainRestriction;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::tooltip::Tooltip;
@@ -92,7 +93,7 @@ impl AddPreviewDomain {
             }
         })
         .detach();
-        let restriction = api::call(cx, |c| async move { domain::restriction_core(&c).await });
+        let restriction = api::call(cx, |c| async move { domain::restriction(&c).await });
         cx.spawn(async move |this, cx| {
             let restriction = restriction.await.ok().flatten();
             this.update(cx, |this, cx| {
@@ -111,7 +112,7 @@ impl AddPreviewDomain {
         })
         .detach();
         if let Some(id) = domain_id.clone() {
-            let request = api::call(cx, move |c| async move { domain::one_core(&c, &id).await });
+            let request = api::call(cx, move |c| async move { domain::one(&c, &id).await });
             cx.spawn_in(window, async move |this, cx| {
                 if let Ok(d) = request.await {
                     this.update_in(cx, |this, window, cx| {
@@ -156,7 +157,7 @@ impl AddPreviewDomain {
         self.generating = true;
         cx.notify();
         let request = api::call(cx, move |c| async move {
-            domain::generate_domain_core(&c, &app_name, server_id.as_deref()).await
+            domain::generate_domain(&c, &app_name, server_id.as_deref()).await
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
@@ -224,7 +225,7 @@ impl AddPreviewDomain {
         self.error = None;
         cx.notify();
         let request = api::call(cx, move |c| async move {
-            if editing { domain::update_core(&c, &input).await } else { domain::create_core(&c, &input).await }
+            if editing { domain::update(&c, &input).await.map(drop) } else { domain::create(&c, &input).await.map(drop) }
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;

@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 use dokploy_api::routers::docker;
-use dokploy_api::schema::application::AppContainer;
+use dokploy_api::schema::docker::AppContainer;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 

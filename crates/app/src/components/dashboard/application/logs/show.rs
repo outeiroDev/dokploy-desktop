@@ -2,7 +2,7 @@
 //! contedor (Native = `docker ps` polo nome, Swarm = tarefas do servizo) e `DockerLogsId`.
 
 use dokploy_api::routers::docker;
-use dokploy_api::schema::application::AppContainer;
+use dokploy_api::schema::docker::AppContainer;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -84,7 +84,7 @@ impl ShowDockerLogs {
         let (app_name, server_id, native) = (self.app_name.clone(), self.server_id.clone(), self.native);
         let request = api::call(cx, move |c| async move {
             if native {
-                docker::get_containers_by_app_name_match_core(&c, &app_name, server_id.as_deref()).await
+                docker::get_containers_by_app_name_match(&c, &app_name, None, server_id.as_deref()).await
             } else {
                 docker::get_service_containers_by_app_name(&c, &app_name, server_id.as_deref()).await
             }

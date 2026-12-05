@@ -91,15 +91,3 @@ pub async fn restore_backup_with_logs(client: &Client, input: &RestoreInput, tx:
     let input = serde_json::to_value(input)?;
     crate::wss::drawer_logs::subscribe(client, "backup.restoreBackupWithLogs", &input, tx).await
 }
-
-/// `backup.listBackupFiles` coa forma que usa a restauración de volume backups.
-pub async fn list_volume_backup_files(
-    client: &Client,
-    destination_id: &str,
-    search: &str,
-    server_id: Option<&str>,
-) -> Result<Vec<crate::schema::volume_backup::BackupFile>> {
-    let mut input = vec![("destinationId", destination_id), ("search", search)];
-    input.push(("serverId", server_id.unwrap_or_default()));
-    client.query_with("backup.listBackupFiles", &input).await
-}

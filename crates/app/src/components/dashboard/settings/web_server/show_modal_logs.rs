@@ -2,7 +2,7 @@
 //! sistema (`dokploy`, `dokploy-traefik`) con selector de contedor e `DockerLogsId`.
 
 use dokploy_api::routers::docker;
-use dokploy_api::schema::application::AppContainer;
+use dokploy_api::schema::docker::AppContainer;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::*;
 

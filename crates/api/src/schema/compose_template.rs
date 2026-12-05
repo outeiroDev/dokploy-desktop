@@ -1,18 +1,30 @@
-//! Respostas de `compose.processTemplate` e `compose.import`.
+//! Respostas de `compose.processTemplate`, `compose.previewTemplate` e `compose.import`.
 
 use serde::Deserialize;
+use serde_json::Value;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateDomain {
     #[serde(default)]
     pub service_name: String,
+    /// Número ou texto, segundo o template.
     #[serde(default)]
-    pub port: i64,
+    pub port: Value,
     #[serde(default)]
     pub path: Option<String>,
     #[serde(default)]
     pub host: Option<String>,
+}
+
+impl TemplateDomain {
+    /// O porto tal como o pinta Dokploy (`{domain.port}`).
+    pub fn port_label(&self) -> String {
+        match &self.port {
+            Value::String(s) => s.clone(),
+            other => other.to_string(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

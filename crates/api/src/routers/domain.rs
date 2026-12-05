@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::schema::domain::{Domain, DomainInput, DomainRestriction, DomainSaved, ValidateDomain};
+use crate::schema::domain::{Domain, DomainRestriction, DomainSaved, ValidateDomain};
 use crate::{Client, Result};
 
 #[derive(Serialize)]
@@ -39,11 +39,13 @@ pub async fn one(client: &Client, domain_id: &str) -> Result<Domain> {
     client.query_with("domain.one", &ById { domain_id }).await
 }
 
-pub async fn create(client: &Client, input: &DomainInput) -> Result<DomainSaved> {
+/// `domain.create`: `DomainInput` ou, para os dominios de preview, o input xa montado.
+pub async fn create(client: &Client, input: &(impl Serialize + ?Sized)) -> Result<DomainSaved> {
     client.mutate("domain.create", input).await
 }
 
-pub async fn update(client: &Client, input: &DomainInput) -> Result<DomainSaved> {
+/// `domain.update` (mesmo input ca `create`, co `domainId`).
+pub async fn update(client: &Client, input: &(impl Serialize + ?Sized)) -> Result<DomainSaved> {
     client.mutate("domain.update", input).await
 }
 
@@ -70,8 +72,10 @@ pub async fn can_generate_traefik_me_domains(client: &Client, server_id: &str) -
         .await
 }
 
+/// `domain.restriction`: pola ruta tRPC, que sempre a serve (non todas as versións
+/// a expoñen na API REST).
 pub async fn restriction(client: &Client) -> Result<Option<DomainRestriction>> {
-    client.query("domain.restriction").await
+    client.trpc_query("domain.restriction", &Value::Null).await
 }
 
 pub async fn validate_domain(client: &Client, domain: &str, server_id: Option<&str>) -> Result<ValidateDomain> {
@@ -80,36 +84,4 @@ pub async fn validate_domain(client: &Client, domain: &str, server_id: Option<&s
         input["serverId"] = id.into();
     }
     client.mutate("domain.validateDomain", &input).await
-}
-
-// --- Variantes de app-core (outra forma de resposta) ---
-
-/// `domain.one`
-pub async fn one_core(client: &Client, domain_id: &str) -> Result<crate::schema::application::Domain> {
-    client.query_with("domain.one", &ById { domain_id }).await
-}
-
-/// `domain.create`
-pub async fn create_core(client: &Client, input: &serde_json::Value) -> Result<()> {
-    client.mutate::<_, serde_json::Value>("domain.create", input).await.map(drop)
-}
-
-/// `domain.update`
-pub async fn update_core(client: &Client, input: &serde_json::Value) -> Result<()> {
-    client.mutate::<_, serde_json::Value>("domain.update", input).await.map(drop)
-}
-
-/// `domain.generateDomain`: un host `*.sslip.io` para `app_name`.
-pub async fn generate_domain_core(client: &Client, app_name: &str, server_id: Option<&str>) -> Result<String> {
-    client
-        .mutate(
-            "domain.generateDomain",
-            &serde_json::json!({ "appName": app_name, "serverId": server_id.unwrap_or_default() }),
-        )
-        .await
-}
-
-/// `domain.restriction` (só pola ruta tRPC).
-pub async fn restriction_core(client: &Client) -> Result<Option<crate::schema::application::DomainRestriction>> {
-    client.trpc_query("domain.restriction", &serde_json::Value::Null).await
 }
