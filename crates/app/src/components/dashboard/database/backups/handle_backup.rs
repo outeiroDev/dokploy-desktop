@@ -69,7 +69,7 @@ pub fn trigger(id: impl Into<ElementId>, props: Props, on_saved: OnSaved) -> But
 pub fn open(props: Props, on_saved: OnSaved, window: &mut Window, cx: &mut App) {
     let editing = props.backup_id.is_some();
     let view = cx.new(|cx| HandleBackup::new(props, on_saved, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(672.))
             .title(
@@ -91,13 +91,8 @@ pub fn open(props: Props, on_saved: OnSaved, window: &mut Window, cx: &mut App) 
                             .child(if editing { "Update a backup" } else { "Add a new backup" }),
                     ),
             )
-            .child(
-                div()
-                    .id("handle-backup-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
-            )
+            // O corpo do diálogo de gpui-component xa fai scroll.
+            .child(view.clone())
     });
 }
 

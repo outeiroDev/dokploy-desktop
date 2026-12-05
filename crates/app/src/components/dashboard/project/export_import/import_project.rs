@@ -47,7 +47,7 @@ pub fn button(on_imported: OnImported) -> Button {
 
 pub fn open(on_imported: OnImported, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| ImportProject::new(on_imported, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(672.))
             .title(form::dialog_title(
@@ -57,11 +57,7 @@ pub fn open(on_imported: OnImported, window: &mut Window, cx: &mut App) {
                 ),
             ))
             .child(
-                div()
-                    .id("import-project-scroll")
-                    .max_h(window.viewport_size().height * 0.7)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

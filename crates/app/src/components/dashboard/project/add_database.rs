@@ -86,13 +86,9 @@ pub struct AddDatabase {
 /// `DialogContent className="md:max-h-[90vh] sm:max-w-2xl"`
 pub fn open(environment_id: String, project_name: String, on_created: OnSaved, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| AddDatabase::new(environment_id, &project_name, on_created, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog.w(px(672.)).title(form::dialog_title("Databases", None)).child(
-            div()
-                .id("add-database-scroll")
-                .max_h(window.viewport_size().height * 0.8)
-                .overflow_y_scroll()
-                .child(view.clone()),
+            view.clone(),
         )
     });
 }

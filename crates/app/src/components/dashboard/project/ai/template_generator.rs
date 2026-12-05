@@ -69,16 +69,12 @@ pub struct TemplateGenerator {
 /// `DialogContent className="sm:max-w-4xl"`
 pub fn open(environment_id: String, on_created: OnSaved, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| TemplateGenerator::new(environment_id, on_created, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(896.))
             .title(form::dialog_title("AI Assistant", Some("Create a custom template based on your needs")))
             .child(
-                div()
-                    .id("ai-assistant-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

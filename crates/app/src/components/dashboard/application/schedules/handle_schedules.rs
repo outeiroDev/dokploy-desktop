@@ -73,7 +73,7 @@ pub fn open(target: Target, schedule_id: Option<String>, on_saved: OnSaved, wind
     let title = if schedule_id.is_some() { "Edit Schedule" } else { "Create Schedule" };
     let verb = if schedule_id.is_some() { "Manage" } else { "Create" };
     let view = cx.new(|cx| HandleSchedules::new(target, schedule_id, on_saved, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(if host { px(672.) } else { px(512.) })
             .title(
@@ -93,11 +93,7 @@ pub fn open(target: Target, schedule_id: Option<String>, on_saved: OnSaved, wind
                     ),
             )
             .child(
-                div()
-                    .id("schedule-form-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }

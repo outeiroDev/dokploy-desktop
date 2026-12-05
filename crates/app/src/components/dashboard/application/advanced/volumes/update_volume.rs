@@ -32,16 +32,12 @@ pub struct UpdateVolume {
 
 pub fn open(service: Entity<ServiceData>, mount_id: String, mount_type: String, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| UpdateVolume::new(service, mount_id, mount_type, window, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(768.))
             .title(form::dialog_title("Update", Some("Update the mount".into())))
             .child(
-                div()
-                    .id("update-volume-scroll")
-                    .max_h(window.viewport_size().height * 0.75)
-                    .overflow_y_scroll()
-                    .child(view.clone()),
+                view.clone(),
             )
     });
 }
