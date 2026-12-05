@@ -5,6 +5,7 @@
 //! - `wait <ms>`
 //! - `click <x> <y>`: clic esquerdo en píxeles lóxicos da ventá
 //! - `move <x> <y>`: mover o punteiro (hover)
+//! - `scroll <x> <y> <dy>`: roda do rato en (x, y); `dy` negativo baixa
 //! - `key <tecla>`: formato de `Keystroke::parse` (`enter`, `ctrl-c`, `down`...)
 //! - `type <texto>`: escribe o texto carácter a carácter
 //! - `exec <orde>`: executa unha orde do sistema (`sh -c`), p.ex. unha captura
@@ -18,6 +19,7 @@ enum Step {
     Wait(u64),
     Click(f32, f32),
     Move(f32, f32),
+    Scroll(f32, f32, f32),
     Key(String),
     Type(String),
     Exec(String),
@@ -39,6 +41,13 @@ fn parse(script: &str) -> Vec<Step> {
                 "wait" => Step::Wait(rest.trim().parse().ok()?),
                 "click" => xy().map(|(x, y)| Step::Click(x, y))?,
                 "move" => xy().map(|(x, y)| Step::Move(x, y))?,
+                "scroll" => {
+                    let n: Vec<f32> = rest.split_whitespace().filter_map(|n| n.parse().ok()).collect();
+                    match n[..] {
+                        [x, y, dy] => Step::Scroll(x, y, dy),
+                        _ => return None,
+                    }
+                }
                 "key" => Step::Key(rest.trim().to_string()),
                 "type" => Step::Type(rest.to_string()),
                 "exec" => Step::Exec(rest.to_string()),
@@ -85,6 +94,18 @@ pub fn run(window: AnyWindowHandle, cx: &mut App) {
                             position: point(px(x), px(y)),
                             pressed_button: None,
                             modifiers: Modifiers::default(),
+                        }),
+                        cx,
+                    );
+                }),
+                Step::Scroll(x, y, dy) => input(cx, &|window, cx| {
+                    window.dispatch_event(
+                        PlatformInput::Scroll(ScrollEvent {
+                            position: point(px(x), px(y)),
+                            delta: ScrollDelta::Pixels(point(px(0.), px(dy))),
+                            modifiers: Modifiers::default(),
+                            touch_phase: TouchPhase::Moved,
+                            source: ScrollSource::default(),
                         }),
                         cx,
                     );
