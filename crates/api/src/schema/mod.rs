@@ -21,6 +21,7 @@ pub mod patch;
 pub mod port;
 pub mod project;
 pub mod redirects;
+pub mod registry;
 pub mod sandbox;
 pub mod schedule;
 pub mod security;
