@@ -1,7 +1,8 @@
 //! ≈ `components/dashboard/settings/users`
 //!
-//! Pendente: `project-assignments/` (`ShowProjectAssignments`, `ResourceTree`,
-//! `ResourceActions`, `ProjectAccessDialog`); de momento só está o diálogo de borrar usuario.
+//! De `project-assignments/` só está o diálogo de borrar usuario: `ShowProjectAssignments`
+//! (`ResourceTree`, `ResourceActions`, `ProjectAccessDialog`) usa `project.reassign`, que
+//! Dokploy v0.31.8 non ten.
 
 pub mod add_invitation;
 pub mod add_permissions;

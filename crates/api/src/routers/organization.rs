@@ -45,6 +45,24 @@ pub async fn update_member_role(client: &Client, member_id: &str, role: &str) ->
         .map(drop)
 }
 
+/// `organization.update` (o `DefaultRoleSection` de `ManageCustomRoles` só cambia `defaultRole`).
+pub async fn update(
+    client: &Client,
+    organization_id: &str,
+    name: &str,
+    logo: Option<&str>,
+    default_role: Option<&str>,
+) -> Result<()> {
+    let mut input = json!({ "organizationId": organization_id, "name": name });
+    if let Some(logo) = logo {
+        input["logo"] = logo.into();
+    }
+    if let Some(default_role) = default_role {
+        input["defaultRole"] = default_role.into();
+    }
+    client.mutate::<_, Value>("organization.update", &input).await.map(drop)
+}
+
 pub async fn update_sensitive_action_verification(client: &Client, enabled: bool) -> Result<()> {
     client
         .mutate::<_, Value>("organization.updateSensitiveActionVerification", &json!({ "enabled": enabled }))
