@@ -5,7 +5,6 @@
 use dokploy_api::routers::settings;
 use dokploy_api::schema::UpdateData;
 use gpui_kit::component::WindowExt as _;
-use gpui_kit::component::notification::Notification;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -87,7 +86,7 @@ impl UpdateServer {
         let request = api::call(cx, |c| async move { settings::get_update_data(&c).await });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
-            this.update_in(cx, |this, window, cx| {
+            this.update(cx, |this, cx| {
                 this.has_checked_update = true;
                 match result {
                     Ok(data) => {
@@ -97,7 +96,7 @@ impl UpdateServer {
                         if data.update_available {
                             sonner::success(version, Some("New version available!".into()), cx);
                         } else {
-                            window.push_notification(Notification::info("No updates available"), cx);
+                            sonner::info("No updates available", cx);
                         }
                     }
                     Err(err) => {

@@ -1,9 +1,9 @@
 //! ≈ `servers/actions/fix-certificate-conflicts.tsx`: elemento "Fix Certificate Conflicts"
 //! do menú Traefik (só se hai hosts afectados) e o aviso tras cambiar un dominio.
 
+use std::time::Duration;
+
 use dokploy_api::routers::settings;
-use gpui_kit::component::WindowExt as _;
-use gpui_kit::component::notification::Notification;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -16,19 +16,26 @@ use crate::utils::api;
 
 const INLINE_LIMIT: usize = 3;
 
+/// Dokploy v0.31.8 (a versión do servidor) non ten `settings.certificateConflicts` nin
+/// `settings.fixCertificateConflicts` (chegan despois, en canary): mentres tanto o elemento
+/// do menú non se amosa nin se pregunta ao servidor. `domain.create`/`update` e
+/// `settings.assignDomainServer` tampouco devolven `certificateConflicts` en v0.31.8, así
+/// que o aviso de `show_certificate_conflicts_hint` non sae. Poñer a `true` ao actualizar.
+const SERVER_SUPPORTS_CERTIFICATE_CONFLICTS: bool = false;
+
 fn describe_hosts(hosts: &[String]) -> String {
     if hosts.len() <= INLINE_LIMIT { hosts.join(", ") } else { format!("{} hosts", hosts.len()) }
 }
 
 /// `showCertificateConflictsHint(hosts)` (`toast.warning`, 10 s).
-pub fn show_certificate_conflicts_hint(hosts: &[String], window: &mut Window, cx: &mut App) {
+pub fn show_certificate_conflicts_hint(hosts: &[String], cx: &mut App) {
     if hosts.is_empty() {
         return;
     }
-    window.push_notification(
-        Notification::warning("Use Fix Certificate Conflicts in this server's Traefik actions to remove it.").title(
-            format!("An old Let's Encrypt certificate is still served for {}", describe_hosts(hosts)),
-        ),
+    sonner::warning_for(
+        format!("An old Let's Encrypt certificate is still served for {}", describe_hosts(hosts)),
+        Some("Use Fix Certificate Conflicts in this server's Traefik actions to remove it.".into()),
+        Duration::from_secs(10),
         cx,
     );
 }
@@ -54,11 +61,14 @@ impl FixCertificateConflicts {
 
     /// `if (!hosts?.length) return null`
     pub fn visible(&self) -> bool {
-        !self.hosts.is_empty()
+        SERVER_SUPPORTS_CERTIFICATE_CONFLICTS && !self.hosts.is_empty()
     }
 
     /// `utils.settings.certificateConflicts.invalidate()`
     fn refetch(&mut self, cx: &mut Context<Self>) {
+        if !SERVER_SUPPORTS_CERTIFICATE_CONFLICTS {
+            return;
+        }
         let server_id = self.server_id.clone();
         let request = api::call(cx, move |c| async move {
             settings::certificate_conflicts(&c, server_id.as_deref()).await
@@ -143,7 +153,7 @@ impl FixCertificateConflicts {
             if removed.is_empty() {
                 this.update(cx, |this, cx| {
                     this.pending = false;
-                    sonner::success("No certificate conflicts found", None, cx);
+                    sonner::info("No certificate conflicts found", cx);
                     this.refetch(cx);
                 })
                 .ok();

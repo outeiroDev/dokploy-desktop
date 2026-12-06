@@ -1,7 +1,9 @@
 //! ≈ `components/ui/sonner.tsx` (`toast`, `toast.promise`): avisos abaixo á dereita.
 //!
 //! `Toaster` é unha vista global que pinta o layout. Úsase con `sonner::loading`,
-//! `sonner::success`, `sonner::error` (e `resolve` para pasar un `loading` a éxito/erro).
+//! `sonner::success`, `sonner::error`, `sonner::warning`, `sonner::info` (e `resolve`
+//! para pasar un `loading` a éxito/erro). Dokploy monta `<Toaster richColors />`
+//! (`routes/__root.tsx`): cada tipo leva as cores "rich" de sonner no tema escuro.
 
 use std::time::Duration;
 
@@ -16,6 +18,24 @@ pub enum Kind {
     Loading,
     Success,
     Error,
+    Warning,
+    Info,
+}
+
+/// Sonner pecha os avisos aos 4 s.
+const DEFAULT_DURATION: Duration = Duration::from_secs(4);
+
+/// `richColors` de sonner (`[data-sonner-theme='dark']`): fondo, borde e texto.
+/// `Loading` non ten variante rich e usa `--normal-*` (popover).
+fn rich_colors(kind: Kind) -> (Hsla, Hsla, Hsla) {
+    let c = |h: f32, s: f32, l: f32| hsla(h / 360., s / 100., l / 100., 1.);
+    match kind {
+        Kind::Loading => (color::card(), color::border(), color::foreground()),
+        Kind::Success => (c(150., 100., 6.), c(147., 100., 12.), c(150., 86., 65.)),
+        Kind::Info => (c(215., 100., 6.), c(223., 43., 17.), c(216., 87., 65.)),
+        Kind::Warning => (c(64., 100., 6.), c(60., 100., 9.), c(46., 87., 65.)),
+        Kind::Error => (c(358., 76., 10.), c(357., 89., 16.), c(358., 100., 81.)),
+    }
 }
 
 struct Toast {
@@ -45,7 +65,13 @@ pub fn toaster(cx: &mut App) -> Entity<Toaster> {
     toaster
 }
 
-fn push(kind: Kind, title: SharedString, description: Option<SharedString>, cx: &mut App) -> usize {
+fn push(
+    kind: Kind,
+    title: SharedString,
+    description: Option<SharedString>,
+    duration: Duration,
+    cx: &mut App,
+) -> usize {
     toaster(cx).update(cx, |t, cx| {
         let id = t.next_id;
         t.next_id += 1;
@@ -56,7 +82,7 @@ fn push(kind: Kind, title: SharedString, description: Option<SharedString>, cx: 
             description,
         });
         if kind != Kind::Loading {
-            t.dismiss_later(id, cx);
+            t.dismiss_later(id, duration, cx);
         }
         cx.notify();
         id
@@ -64,15 +90,35 @@ fn push(kind: Kind, title: SharedString, description: Option<SharedString>, cx: 
 }
 
 pub fn loading(title: impl Into<SharedString>, cx: &mut App) -> usize {
-    push(Kind::Loading, title.into(), None, cx)
+    push(Kind::Loading, title.into(), None, DEFAULT_DURATION, cx)
 }
 
 pub fn success(title: impl Into<SharedString>, description: Option<SharedString>, cx: &mut App) -> usize {
-    push(Kind::Success, title.into(), description, cx)
+    push(Kind::Success, title.into(), description, DEFAULT_DURATION, cx)
 }
 
 pub fn error(title: impl Into<SharedString>, cx: &mut App) -> usize {
-    push(Kind::Error, title.into(), None, cx)
+    push(Kind::Error, title.into(), None, DEFAULT_DURATION, cx)
+}
+
+/// `toast.warning(title, { description })`
+pub fn warning(title: impl Into<SharedString>, description: Option<SharedString>, cx: &mut App) -> usize {
+    push(Kind::Warning, title.into(), description, DEFAULT_DURATION, cx)
+}
+
+/// `toast.warning(title, { description, duration })`
+pub fn warning_for(
+    title: impl Into<SharedString>,
+    description: Option<SharedString>,
+    duration: Duration,
+    cx: &mut App,
+) -> usize {
+    push(Kind::Warning, title.into(), description, duration, cx)
+}
+
+/// `toast.info(title)`
+pub fn info(title: impl Into<SharedString>, cx: &mut App) -> usize {
+    push(Kind::Info, title.into(), None, DEFAULT_DURATION, cx)
 }
 
 /// `toast.error(title, { description })`
@@ -88,16 +134,15 @@ pub fn resolve(id: usize, kind: Kind, title: impl Into<SharedString>, cx: &mut A
             toast.kind = kind;
             toast.title = title;
         }
-        t.dismiss_later(id, cx);
+        t.dismiss_later(id, DEFAULT_DURATION, cx);
         cx.notify();
     });
 }
 
 impl Toaster {
-    /// Sonner pecha os avisos aos 4 s.
-    fn dismiss_later(&self, id: usize, cx: &mut Context<Self>) {
+    fn dismiss_later(&self, id: usize, duration: Duration, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(Duration::from_secs(4)).await;
+            cx.background_executor().timer(duration).await;
             this.update(cx, |t, cx| {
                 t.toasts.retain(|t| t.id != id);
                 cx.notify();
@@ -120,23 +165,28 @@ impl Render for Toaster {
             .gap_2()
             .w(px(356.))
             .children(self.toasts.iter().map(|toast| {
-                let (glyph, tint) = match toast.kind {
-                    Kind::Loading => (Lucide::LoaderCircle, color::muted_foreground()),
-                    Kind::Success => (Lucide::CircleCheck, color::foreground()),
-                    Kind::Error => (Lucide::CircleX, color::foreground()),
+                // Iconas de `components/ui/sonner.tsx` (`icons={{ ... }}`).
+                let glyph = match toast.kind {
+                    Kind::Loading => Lucide::LoaderCircle,
+                    Kind::Success => Lucide::CircleCheck,
+                    Kind::Info => Lucide::Info,
+                    Kind::Warning => Lucide::TriangleAlert,
+                    Kind::Error => Lucide::OctagonX,
                 };
+                let (bg, border, text) = rich_colors(toast.kind);
+                let tint = if toast.kind == Kind::Loading { color::muted_foreground() } else { text };
                 div()
                     .flex()
                     .items_start()
                     .gap_1p5()
                     .p_4()
                     .rounded(radius::lg())
-                    .bg(color::card())
+                    .bg(bg)
                     .border_1()
-                    .border_color(color::border())
+                    .border_color(border)
                     .shadow_lg()
                     .text_sm()
-                    .text_color(color::foreground())
+                    .text_color(text)
                     .child(div().pt(px(2.)).child(icon(glyph).text_color(tint)))
                     .child(
                         div()
@@ -146,7 +196,9 @@ impl Render for Toaster {
                             .min_w_0()
                             .child(div().font_weight(FontWeight::MEDIUM).child(toast.title.clone()))
                             .when_some(toast.description.clone(), |el, d| {
-                                el.child(div().text_color(color::muted_foreground()).child(d))
+                                // Con `richColors` a descrición herda a cor do aviso.
+                                let tint = if toast.kind == Kind::Loading { color::muted_foreground() } else { text };
+                                el.child(div().text_color(tint).child(d))
                             }),
                     )
             }));

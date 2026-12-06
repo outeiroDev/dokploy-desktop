@@ -8,7 +8,6 @@ use dokploy_api::schema::domain::{DomainInput, DomainRestriction};
 use dokploy_api::schema::service::ServiceOne;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::notification::Notification;
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder as _;
@@ -16,6 +15,7 @@ use gpui_kit::*;
 
 use super::compose_services::{ComposeServices, api_message};
 use super::redeploy_hint::{COMPOSE_REDEPLOY_TOAST, compose_redeploy_alert};
+use crate::components::dashboard::settings::servers::actions::fix_certificate_conflicts::show_certificate_conflicts_hint;
 use crate::components::dashboard::shared::select_field::Opt;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
@@ -80,19 +80,6 @@ pub struct Target {
     pub domain_type: DomainType,
     /// `application.one` / `compose.one` (appName e serverId).
     pub service: ServiceOne,
-}
-
-/// `showCertificateConflictsHint(hosts)` (`fix-certificate-conflicts.tsx`).
-pub fn show_certificate_conflicts_hint(hosts: &[String], window: &mut Window, cx: &mut App) {
-    if hosts.is_empty() {
-        return;
-    }
-    let described = if hosts.len() <= 3 { hosts.join(", ") } else { format!("{} hosts", hosts.len()) };
-    window.push_notification(
-        Notification::warning("Use Fix Certificate Conflicts in this server's Traefik actions to remove it.")
-            .title(format!("An old Let's Encrypt certificate is still served for {described}")),
-        cx,
-    );
 }
 
 /// Abre o diálogo. `domain_id` = `None` crea; `Some` edita.
@@ -463,7 +450,7 @@ impl HandleDomain {
                             compose.then(|| COMPOSE_REDEPLOY_TOAST.into()),
                             cx,
                         );
-                        show_certificate_conflicts_hint(&saved.certificate_conflicts, window, cx);
+                        show_certificate_conflicts_hint(&saved.certificate_conflicts, cx);
                         (this.on_saved)(window, cx);
                         window.close_dialog(cx);
                     }

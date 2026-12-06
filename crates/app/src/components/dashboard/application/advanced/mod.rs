@@ -17,8 +17,12 @@ pub mod show_resources;
 pub mod traefik;
 pub mod volumes;
 
+use std::cell::RefCell;
+
 use dokploy_api::routers;
 use dokploy_api::schema::ServiceKind;
+use dokploy_api::schema::service::ServiceOne;
+use futures::channel::oneshot;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
@@ -43,6 +47,7 @@ pub struct ServiceData {
     _observe: Subscription,
 }
 
+#[derive(Clone)]
 enum Source {
     Application(Entity<ApplicationQuery>),
     Compose(Entity<ComposeQuery>),
@@ -50,6 +55,32 @@ enum Source {
 }
 
 impl Source {
+    /// A query compartida do servizo (a mesma que usa a cabeceira da páxina).
+    fn get(kind: ServiceKind, id: &str, cx: &mut App) -> Self {
+        match kind {
+            ServiceKind::Application => Source::Application(application_query::get(id, cx)),
+            ServiceKind::Compose => Source::Compose(compose_query::get(id, cx)),
+            _ => Source::Database(DatabaseStore::get(kind, id, cx)),
+        }
+    }
+
+    /// Fallou a primeira carga (non hai `data`).
+    fn error(&self, cx: &App) -> Option<String> {
+        match self {
+            Source::Application(q) => q.read(cx).error().map(ToString::to_string),
+            Source::Compose(q) => q.read(cx).error().map(ToString::to_string),
+            Source::Database(s) => s.read(cx).failed.then(|| "non se puido cargar o servizo".to_string()),
+        }
+    }
+
+    /// `data` se xa chegou, ou o erro se a carga fallou; `None` mentres carga.
+    fn settled(&self, cx: &App) -> Option<anyhow::Result<Value>> {
+        if let Some(raw) = self.raw(cx) {
+            return Some(Ok(raw));
+        }
+        self.error(cx).map(|e| Err(anyhow::anyhow!(e)))
+    }
+
     fn raw(&self, cx: &App) -> Option<Value> {
         match self {
             Source::Application(q) => q.read(cx).raw().cloned(),
@@ -61,11 +92,7 @@ impl Source {
 
 impl ServiceData {
     pub fn new(kind: ServiceKind, id: String, cx: &mut App) -> Entity<Self> {
-        let source = match kind {
-            ServiceKind::Application => Source::Application(application_query::get(&id, cx)),
-            ServiceKind::Compose => Source::Compose(compose_query::get(&id, cx)),
-            _ => Source::Database(DatabaseStore::get(kind, &id, cx)),
-        };
+        let source = Source::get(kind, &id, cx);
         cx.new(|cx| {
             let observe = match &source {
                 Source::Application(q) => cx.observe(q, |this: &mut Self, _, cx| this.sync(cx)),
@@ -111,6 +138,47 @@ impl ServiceData {
         let value = self.data.as_ref()?.get(key).cloned().unwrap_or(Value::Null);
         Some(if value.is_null() { Value::Array(Vec::new()) } else { value })
     }
+}
+
+/// `const { data } = api.<tipo>.one.useQuery(...)` nunha pestana que só precisa o dato
+/// unha vez: le a query compartida do servizo (o caché de react-query) en vez de pedir
+/// outro `one`. Resolve co dato que xa hai ou co primeiro que chegue (ou co erro).
+pub fn one_value(kind: ServiceKind, id: &str, cx: &mut App) -> impl Future<Output = anyhow::Result<Value>> + use<> {
+    let source = Source::get(kind, id, cx);
+    let (tx, rx) = oneshot::channel();
+    let subscription = match source.settled(cx) {
+        Some(result) => {
+            tx.send(result).ok();
+            None
+        }
+        None => {
+            let tx = RefCell::new(Some(tx));
+            let watched = source.clone();
+            let on_notify = move |cx: &mut App| {
+                if let Some(result) = watched.settled(cx)
+                    && let Some(tx) = tx.borrow_mut().take()
+                {
+                    tx.send(result).ok();
+                }
+            };
+            Some(match &source {
+                Source::Application(q) => cx.observe(q, move |_, cx| on_notify(cx)),
+                Source::Compose(q) => cx.observe(q, move |_, cx| on_notify(cx)),
+                Source::Database(s) => cx.observe(s, move |_, cx| on_notify(cx)),
+            })
+        }
+    };
+    async move {
+        // A query e a subscrición viven ata que chega o dato.
+        let _keep = (source, subscription);
+        rx.await?
+    }
+}
+
+/// [`one_value`] cos campos comúns de calquera servizo (`appName`, `serverId`...).
+pub fn one(kind: ServiceKind, id: &str, cx: &mut App) -> impl Future<Output = anyhow::Result<ServiceOne>> + use<> {
+    let value = one_value(kind, id, cx);
+    async move { Ok(serde_json::from_value(value.await?)?) }
 }
 
 /// `<tipo>.update({ <tipo>Id, ...fields })` deste servizo.

@@ -5,11 +5,10 @@ pub mod handle_volume_backups;
 pub mod restore_volume_backups;
 pub mod show_volume_backups;
 
-use dokploy_api::routers;
 use gpui_kit::*;
 
+use crate::components::dashboard::application::advanced;
 use crate::router::Route;
-use crate::utils::api;
 
 /// Monta a pestana para o servizo da ruta (`Route::Service { kind, service_id, .. }`).
 pub fn tab(route: &Route, _window: &mut Window, cx: &mut App) -> AnyView {
@@ -23,8 +22,8 @@ pub fn tab(route: &Route, _window: &mut Window, cx: &mut App) -> AnyView {
             service_type: kind.router(),
         };
         let content = cx.new(|cx| show_volume_backups::ShowVolumeBackups::new(target, None, cx));
-        // `serverId={data?.serverId}` sae de `<tipo>.one`.
-        let request = api::call(cx, move |c| async move { routers::one(&c, kind, &id).await });
+        // `serverId={data?.serverId}` sae de `<tipo>.one` (a query compartida da páxina).
+        let request = advanced::one(kind, &id, cx);
         let list = content.clone();
         cx.spawn(async move |_, cx| {
             if let Ok(service) = request.await {

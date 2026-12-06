@@ -106,7 +106,7 @@ impl EditGithubProvider {
         dialog::run(window, cx, request, |this: &mut Self, result, _, cx| {
             this.testing = false;
             match result {
-                Ok(message) => _ = sonner::success(format!("Message: {message}"), None, cx),
+                Ok(message) => _ = sonner::info(format!("Message: {message}"), cx),
                 Err(err) => _ = sonner::error(format!("Error: {}", dialog::error_message(&err)), cx),
             }
         });

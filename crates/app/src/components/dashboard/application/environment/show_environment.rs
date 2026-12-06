@@ -8,6 +8,7 @@ use gpui_kit::*;
 use serde_json::Value;
 
 use crate::components::ui::secrets::{self, Secrets};
+use crate::components::dashboard::application::advanced::ServiceData;
 use crate::components::dashboard::application::form;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::{card, sonner};
@@ -22,6 +23,9 @@ pub fn view(kind: ServiceKind, id: String, window: &mut Window, cx: &mut App) ->
 pub struct ShowEnvironment {
     kind: ServiceKind,
     id: String,
+    /// `api.<tipo>.one.useQuery` (a query compartida coa cabeceira da páxina).
+    service: Entity<ServiceData>,
+    /// Último `data` aplicado ao formulario.
     data: Option<Value>,
     env: Entity<Secrets>,
     create_env_file: bool,
@@ -32,6 +36,7 @@ pub struct ShowEnvironment {
 impl ShowEnvironment {
     fn new(kind: ServiceKind, id: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let env = cx.new(|cx| Secrets::new("service-env", "NODE_ENV=production\nPORT=3000", window, cx));
+        let service = ServiceData::new(kind, id.clone(), cx);
         let mut this = Self {
             kind,
             id,
@@ -39,30 +44,32 @@ impl ShowEnvironment {
             _subs: vec![
                 cx.observe(&env, |_, _, cx| cx.notify()),
                 cx.observe(&session::session(cx), |_, _, cx| cx.notify()),
+                cx.observe_in(&service, window, |this, _, window, cx| this.sync(window, cx)),
             ],
+            service,
             env,
             create_env_file: true,
             pending: false,
         };
-        this.refetch(window, cx);
+        this.sync(window, cx);
         this
     }
 
-    fn refetch(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (kind, id) = (self.kind, self.id.clone());
-        let request = api::call(cx, move |c| async move {
-            dokploy_api::routers::one_value(&c, kind, &id).await
-        });
-        cx.spawn_in(window, async move |this, cx| {
-            if let Ok(data) = request.await {
-                this.update_in(cx, |this, window, cx| {
-                    this.data = Some(data);
-                    this.reset(window, cx);
-                })
-                .ok();
-            }
-        })
-        .detach();
+    /// `useEffect(() => form.reset(...), [data])`: aplica o `data` novo da query. Se o
+    /// formulario ten cambios sen gardar respecto do `data` anterior non se toca, para que
+    /// o refresco periódico da páxina non borre o que se está a escribir.
+    fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(data) = self.service.read(cx).data.clone() else { return };
+        if self.data.as_ref() == Some(&data) {
+            return;
+        }
+        let dirty = self.data.is_some() && self.has_changes(cx);
+        self.data = Some(data);
+        if dirty {
+            cx.notify();
+        } else {
+            self.reset(window, cx);
+        }
     }
 
     fn server_env(&self) -> String {
@@ -118,12 +125,13 @@ impl ShowEnvironment {
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
-            this.update_in(cx, |this, window, cx| {
+            this.update(cx, |this, cx| {
                 this.pending = false;
                 match result {
                     Ok(()) => {
                         sonner::success("Environments Added", None, cx);
-                        this.refetch(window, cx);
+                        // `await refetch()`
+                        this.service.update(cx, |s, cx| s.reload(cx));
                     }
                     Err(_) => {
                         sonner::error("Error adding environment", cx);
