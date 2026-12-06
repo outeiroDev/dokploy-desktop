@@ -8,5 +8,6 @@
 pub mod dashboard;
 pub mod icons;
 pub mod layouts;
+pub mod proprietary;
 pub mod shared;
 pub mod ui;

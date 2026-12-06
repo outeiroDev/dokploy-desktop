@@ -16,6 +16,7 @@ pub enum Kind {
     Loading,
     Success,
     Error,
+    Warning,
 }
 
 struct Toast {
@@ -75,6 +76,16 @@ pub fn error(title: impl Into<SharedString>, cx: &mut App) -> usize {
     push(Kind::Error, title.into(), None, cx)
 }
 
+/// `toast.error(title, { description })`
+pub fn error_with(title: impl Into<SharedString>, description: Option<SharedString>, cx: &mut App) -> usize {
+    push(Kind::Error, title.into(), description, cx)
+}
+
+/// `toast.warning(title, { description })`
+pub fn warning(title: impl Into<SharedString>, description: Option<SharedString>, cx: &mut App) -> usize {
+    push(Kind::Warning, title.into(), description, cx)
+}
+
 /// `toast.promise`: converte o aviso `loading` en éxito ou erro.
 pub fn resolve(id: usize, kind: Kind, title: impl Into<SharedString>, cx: &mut App) {
     let title = title.into();
@@ -119,6 +130,7 @@ impl Render for Toaster {
                     Kind::Loading => (Lucide::LoaderCircle, color::muted_foreground()),
                     Kind::Success => (Lucide::CircleCheck, color::foreground()),
                     Kind::Error => (Lucide::CircleX, color::foreground()),
+                    Kind::Warning => (Lucide::TriangleAlert, color::foreground()),
                 };
                 div()
                     .flex()
