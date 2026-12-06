@@ -5,6 +5,7 @@ pub mod access_log;
 pub mod application;
 pub mod backups;
 pub mod bitbucket;
+pub mod certificate;
 pub mod compose;
 pub mod compose_template;
 pub mod database;
@@ -38,6 +39,7 @@ pub mod settings;
 pub mod ssh_key;
 pub mod tag;
 pub mod user;
+pub mod vault_provider;
 pub mod volume_backups;
 
 pub use database::Database;

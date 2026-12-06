@@ -2,6 +2,7 @@
 
 pub mod action_dialog;
 pub mod api;
+pub mod certificates;
 pub mod cluster;
 pub mod destination;
 pub mod git;

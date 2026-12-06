@@ -6,6 +6,7 @@ pub mod ai;
 pub mod application;
 pub mod backup;
 pub mod bitbucket;
+pub mod certificate;
 pub mod cluster;
 pub mod compose;
 pub mod deployment;
@@ -53,6 +54,7 @@ pub mod swarm;
 pub mod tag;
 pub mod transfer;
 pub mod user;
+pub mod vault_provider;
 pub mod volume_backups;
 
 use serde_json::{Map, Value};
