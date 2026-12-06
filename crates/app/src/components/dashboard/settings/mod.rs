@@ -3,6 +3,7 @@
 pub mod action_dialog;
 pub mod ai_form;
 pub mod api;
+pub mod certificates;
 pub mod cluster;
 pub mod destination;
 pub mod dns;
@@ -20,6 +21,7 @@ pub mod ssh_keys;
 pub mod tags;
 pub mod use_health_check_after_mutation;
 pub mod users;
+pub mod vault;
 pub mod web_domain;
 pub mod web_server;
 pub mod web_server_settings;
