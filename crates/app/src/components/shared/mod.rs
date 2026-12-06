@@ -7,7 +7,6 @@ pub mod date_tooltip;
 pub mod dialog_action;
 pub mod drawer_logs;
 pub mod json_dialog;
-pub mod placeholder;
 pub mod server_filter;
 pub mod service_type_icon;
 pub mod skipped_domains_toast;

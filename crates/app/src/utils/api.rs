@@ -32,7 +32,7 @@ pub fn init(client: Arc<Client>, cx: &mut App) {
     cx.set_global(Api { client, runtime });
 }
 
-/// URL base do panel web, para "Abrir na web".
+/// URL base do panel web (enlaces que abren no navegador).
 pub fn base_url(cx: &App) -> String {
     cx.global::<Api>().client.base_url().to_string()
 }

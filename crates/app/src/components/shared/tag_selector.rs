@@ -2,8 +2,10 @@
 //!
 //! Os dous son un popover con buscador e unha lista de etiquetas con checkbox;
 //! cambia o disparador: `Selector` (campo cos badges, para formularios) ou
-//! `Filter` (botón "Tags" co número de seleccionadas).
-//! Pendente: `HandleTag` (crear etiqueta dende o propio popover).
+//! `Filter` (botón "Tags" co número de seleccionadas). Ao pé, `HandleTag` crea unha
+//! etiqueta nova: no `Selector` queda seleccionada (`onCreated`).
+
+use std::rc::Rc;
 
 use dokploy_api::schema::Tag;
 use gpui_kit::component::button::{Button as KitButton, ButtonVariants as _};
@@ -14,7 +16,9 @@ use gpui_kit::component::Sizable as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
+use crate::components::dashboard::settings::tags::handle_tag;
 use crate::components::shared::tag_badge::tag_badge;
+use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::{color, radius};
 
@@ -194,6 +198,19 @@ impl TagOptions {
         }
     }
 
+    /// `HandleTag` acaba de crear `tag`: entra na lista (≈ `utils.tag.all.invalidate()`) e,
+    /// no `TagSelector`, queda seleccionada (`onCreated`; o `TagFilter` non o pasa).
+    fn created(&mut self, tag: Tag, cx: &mut Context<Self>) {
+        let id = tag.tag_id.clone();
+        if !self.tags.iter().any(|t| t.tag_id == id) {
+            self.tags.push(tag);
+        }
+        if self.mode == Mode::Selector && !self.selected.contains(&id) {
+            self.selected.push(id);
+        }
+        cx.notify();
+    }
+
     fn toggle(&mut self, id: &str, cx: &mut Context<Self>) {
         if let Some(pos) = self.selected.iter().position(|s| s == id) {
             self.selected.remove(pos);
@@ -290,5 +307,23 @@ impl Render for TagOptions {
                         )
                     })
             })))
+            // `<div className="flex items-center justify-center p-2 border-t"><HandleTag …/>`
+            .child(
+                div().flex().items_center().justify_center().p_2().border_t_1().border_color(color::border()).child(
+                    Button::new("tag-selector-create")
+                        .on_click({
+                            let this = cx.entity().downgrade();
+                            move |_, window, cx| {
+                                let this = this.clone();
+                                let on_created: handle_tag::OnCreated = Rc::new(move |tag, _, cx| {
+                                    this.update(cx, |o, cx| o.created(tag, cx)).ok();
+                                });
+                                handle_tag::open_with(None, Rc::new(|_, _| {}), Some(on_created), window, cx);
+                            }
+                        })
+                        .child(icon(Lucide::Plus))
+                        .child("Create Tag"),
+                ),
+            )
     }
 }

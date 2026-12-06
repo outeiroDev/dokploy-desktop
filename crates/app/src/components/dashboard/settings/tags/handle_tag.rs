@@ -4,9 +4,11 @@
 //! O `<input type="color">` de Dokploy non ten equivalente en GPUI: a mostra de cor
 //! só ensina a cor e esta cámbiase escribindo o hex.
 
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 use dokploy_api::routers::tag;
+use dokploy_api::schema::Tag;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -41,10 +43,19 @@ pub fn validate_name(name: &str) -> Option<&'static str> {
     }
 }
 
+/// `onCreated`: recibe a etiqueta recén creada (Dokploy só pasa o `tagId`; aquí vai a
+/// etiqueta enteira para que o `TagSelector` a poida amosar sen volver pedir `tag.all`).
+pub type OnCreated = Rc<dyn Fn(Tag, &mut Window, &mut App)>;
+
 /// Abre o diálogo. `tag_id = None` crea unha etiqueta nova.
 pub fn open(tag_id: Option<String>, on_saved: OnChange, window: &mut Window, cx: &mut App) {
+    open_with(tag_id, on_saved, None, window, cx);
+}
+
+/// Coma `open`, co `onCreated` de Dokploy (só se chama ao crear).
+pub fn open_with(tag_id: Option<String>, on_saved: OnChange, on_created: Option<OnCreated>, window: &mut Window, cx: &mut App) {
     let editing = tag_id.is_some();
-    let view = cx.new(|cx| HandleTag::new(tag_id, on_saved, window, cx));
+    let view = cx.new(|cx| HandleTag::new(tag_id, on_saved, on_created, window, cx));
     // Radix enfoca o primeiro campo ao abrir o diálogo.
     let name = view.read(cx).name.clone();
     window.defer(cx, move |window, cx| name.update(cx, |s, cx| s.focus(window, cx)));
@@ -88,11 +99,18 @@ pub struct HandleTag {
     error: Option<SharedString>,
     pending: bool,
     on_saved: OnChange,
+    on_created: Option<OnCreated>,
     _subs: Vec<Subscription>,
 }
 
 impl HandleTag {
-    fn new(tag_id: Option<String>, on_saved: OnChange, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(
+        tag_id: Option<String>,
+        on_saved: OnChange,
+        on_created: Option<OnCreated>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let name = form::input_state("e.g., Production, Client, Internal", window, cx);
         let color_input = form::input_state(DEFAULT_COLOR, window, cx);
         form::set_input(&color_input, DEFAULT_COLOR, window, cx);
@@ -144,6 +162,7 @@ impl HandleTag {
             error: None,
             pending: false,
             on_saved,
+            on_created,
             _subs: subs,
         }
     }
@@ -166,8 +185,8 @@ impl HandleTag {
         let editing = id.is_some();
         let request = api::call(cx, move |c| async move {
             match id {
-                Some(id) => tag::update(&c, &id, &name, color.as_deref()).await,
-                None => tag::create(&c, &name, color.as_deref()).await.map(drop),
+                Some(id) => tag::update(&c, &id, &name, color.as_deref()).await.map(|()| None),
+                None => tag::create(&c, &name, color.as_deref()).await.map(Some),
             }
         });
         cx.spawn_in(window, async move |this, cx| {
@@ -175,7 +194,10 @@ impl HandleTag {
             this.update_in(cx, |this, window, cx| {
                 this.pending = false;
                 match result {
-                    Ok(()) => {
+                    Ok(created) => {
+                        if let (Some(t), Some(on_created)) = (created, this.on_created.clone()) {
+                            on_created(t, window, cx);
+                        }
                         sonner::success(if editing { "Tag Updated" } else { "Tag Created" }, None, cx);
                         (this.on_saved)(window, cx);
                         window.close_dialog(cx);

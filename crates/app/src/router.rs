@@ -298,6 +298,8 @@ pub struct Router {
     pub sidebar_open: bool,
     pub time_badge: Entity<crate::components::ui::time_badge::TimeBadge>,
     _session: Subscription,
+    /// Último título posto na ventá (`head: pageTitle(...)` de cada ruta).
+    window_title: SharedString,
 }
 
 struct GlobalRouter(Entity<Router>);
@@ -314,6 +316,7 @@ impl Router {
             sidebar_open: true,
             time_badge: cx.new(crate::components::ui::time_badge::TimeBadge::new),
             _session: cx.observe(&session, |_, _, cx| cx.notify()),
+            window_title: SharedString::default(),
         }
     }
 
@@ -371,6 +374,12 @@ pub fn navigate(route: Route, window: &mut Window, cx: &mut App) {
 
 impl Render for Router {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // `pageTitle`: "<title> | Dokploy" (o título da pestana do navegador).
+        let title: SharedString = format!("{} | Dokploy", self.current.title()).into();
+        if title != self.window_title {
+            window.set_window_title(&title);
+            self.window_title = title;
+        }
         crate::routes::dashboard::route::layout(self, window, cx)
     }
 }

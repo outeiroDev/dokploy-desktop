@@ -4,6 +4,7 @@
 
 use chrono::{DateTime, Local};
 use gpui_kit::component::chart::AreaChart;
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::ui::card::{card, card_title, description};
@@ -45,6 +46,35 @@ pub fn container_chart(
     percent: bool,
     tooltip_value: impl Fn(usize, usize, f64) -> String + 'static,
 ) -> Div {
+    area_card(id, title, subtitle, timestamps, series, percent.then(YAxis::percent), true, tooltip_value)
+}
+
+/// O `<YAxis>`: dominio fixo e formato das marcas.
+pub struct YAxis {
+    pub domain: Option<(f64, f64)>,
+    pub format: Box<dyn Fn(f64) -> String>,
+}
+
+impl YAxis {
+    /// `domain={[0, 100]}` e `tickFormatter={(v) => `${v}%`}`.
+    pub fn percent() -> Self {
+        Self { domain: Some((0., 100.)), format: Box::new(|v| format!("{v}%")) }
+    }
+}
+
+/// Coma `container_chart`, co `YAxis` que se lle pase e o `ChartLegend` opcional
+/// (as gráficas de `paid/servers`).
+#[allow(clippy::too_many_arguments)]
+pub fn area_card(
+    id: &'static str,
+    title: &'static str,
+    subtitle: String,
+    timestamps: Vec<String>,
+    series: Vec<Series>,
+    y_axis: Option<YAxis>,
+    show_legend: bool,
+    tooltip_value: impl Fn(usize, usize, f64) -> String + 'static,
+) -> Div {
     let points: Vec<Point> = timestamps
         .into_iter()
         .enumerate()
@@ -64,8 +94,11 @@ pub fn container_chart(
         .grid_dashed(false)
         .natural()
         .tooltip_title(|p: &Point| format_timestamp(&p.timestamp).into());
-    if percent {
-        chart = chart.y_domain(0., 100.).y_tick_format(|v| format!("{v}%"));
+    if let Some(y) = y_axis {
+        if let Some((min, max)) = y.domain {
+            chart = chart.y_domain(min, max);
+        }
+        chart = chart.y_tick_format(y.format);
     }
     chart = chart.tooltip_value(move |p: &Point, i, v| tooltip_value(i, p.index, v).into());
     for (i, s) in series.iter().enumerate() {
@@ -103,7 +136,7 @@ pub fn container_chart(
                 .text_xs()
                 .text_color(color::muted_foreground())
                 .child(div().h(px(250.)).w_full().child(chart))
-                .child(legend(&items)),
+                .when(show_legend, |el| el.child(legend(&items))),
         )
 }
 

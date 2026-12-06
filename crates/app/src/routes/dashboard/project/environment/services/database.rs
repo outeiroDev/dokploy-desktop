@@ -4,8 +4,8 @@
 //! libsql non comproba permisos (usa o `auth` antigo).
 //!
 //! Cabeceira (icona co estado, nome, descrición, `appName`, servidor, Update/Transfer/Delete)
-//! e as pestanas de `?tab=`. Environment, Logs e Monitoring pórtaas outra feature: deixan un
-//! aviso co `tab(...)` que hai que chamar.
+//! e as pestanas de `?tab=`. Un `?tab=` descoñecido non amosa contido, coma o `<Tabs>` de
+//! Dokploy sen `TabsContent` que coincida.
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -24,7 +24,6 @@ use crate::components::dashboard::{
 };
 use crate::components::icons::data_tools_icons::db_engine_icon;
 use crate::components::shared::advance_breadcrumb::{self, AdvanceBreadcrumb};
-use crate::components::shared::placeholder::pending_from;
 use crate::components::shared::status_tooltip::status_tooltip;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::icon::{Lucide, icon};
@@ -158,7 +157,7 @@ impl DatabasePage {
             "environment" => crate::components::dashboard::application::environment::tab(route, window, cx),
             "logs" => crate::components::dashboard::application::logs::tab(route, window, cx),
             "monitoring" => crate::components::dashboard::monitoring::tab(route, window, cx),
-            _ => pending_tab(&[], cx),
+            _ => cx.new(|_| EmptyTab).into(),
         };
         self.views.insert(value, view.clone());
         view
@@ -374,28 +373,12 @@ impl DatabasePage {
     }
 }
 
-/// Pestana doutra feature aínda sen portar.
-fn pending_tab(from: &'static [&'static str], cx: &mut App) -> AnyView {
-    cx.new(|_| PendingTab { from }).into()
-}
+/// `?tab=` sen `TabsContent`: Radix non pinta nada.
+struct EmptyTab;
 
-struct PendingTab {
-    from: &'static [&'static str],
-}
-
-impl Render for PendingTab {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div().pt_2p5().child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_4()
-                .border_1()
-                .border_color(color::border())
-                .rounded(radius::lg())
-                .p_6()
-                .child(pending_from(self.from, cx)),
-        )
+impl Render for EmptyTab {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
     }
 }
 

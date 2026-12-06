@@ -2,6 +2,7 @@
 
 pub mod action_dialog;
 pub mod ai_form;
+pub mod billing;
 pub mod api;
 pub mod certificates;
 pub mod cluster;

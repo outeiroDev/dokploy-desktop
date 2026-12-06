@@ -120,3 +120,18 @@ pub fn gate(
         Some(true) => children(),
     }
 }
+
+/// Variante sen consulta propia: le `have_valid_license`, que xa carga a sesión
+/// (`ManageCustomRoles` vive dentro de Users, onde a sesión xa está lista).
+pub fn gate_session(
+    id: impl Into<ElementId>,
+    locked: LockedProps,
+    children: impl IntoElement,
+    cx: &App,
+) -> AnyElement {
+    if crate::utils::session::session(cx).read(cx).have_valid_license {
+        children.into_any_element()
+    } else {
+        enterprise_feature_locked(id, locked).into_any_element()
+    }
+}

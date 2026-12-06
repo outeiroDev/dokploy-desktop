@@ -41,6 +41,17 @@ pub struct User {
     /// `user.get`: as API keys do usuario (sen o segredo).
     #[serde(default)]
     pub api_keys: Vec<ApiKey>,
+    /// Facturación de Dokploy Cloud (`ShowBilling`).
+    #[serde(default)]
+    pub stripe_customer_id: Option<String>,
+    #[serde(default)]
+    pub stripe_subscription_id: Option<String>,
+    #[serde(default)]
+    pub servers_quantity: Option<u32>,
+    #[serde(default)]
+    pub send_invoice_notifications: Option<bool>,
+    #[serde(default)]
+    pub is_enterprise_cloud: Option<bool>,
 }
 
 /// `apikey` (as columnas que devolve `user.get`).

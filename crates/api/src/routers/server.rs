@@ -124,6 +124,23 @@ pub async fn all_for_permissions(client: &Client) -> Result<Vec<crate::schema::o
     client.query("server.allForPermissions").await
 }
 
+/// `server.getServerMetrics`: métricas do servidor co servizo de monitorización (de pago).
+pub async fn get_server_metrics(
+    client: &Client,
+    url: &str,
+    token: &str,
+    data_points: &str,
+) -> Result<Vec<crate::schema::monitoring::ServerMetric>> {
+    client
+        .query_with("server.getServerMetrics", &[("url", url), ("token", token), ("dataPoints", data_points)])
+        .await
+}
+
+/// `server.count`: servidores do plan (os que conta a facturación de cloud).
+pub async fn count(client: &Client) -> Result<u32> {
+    client.query("server.count").await
+}
+
 /// `server.updateBuildsConcurrency`
 pub async fn update_builds_concurrency(client: &Client, server_id: &str, builds_concurrency: u32) -> Result<()> {
     client
