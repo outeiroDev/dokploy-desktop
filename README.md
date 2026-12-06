@@ -60,20 +60,27 @@ Ao portar quedaron varias versións dalgunhas pezas. En código novo usa estas:
 
 ## Estado
 
-Están todas as rutas do dashboard. As que aínda non están portadas mostran un
-`Placeholder` coas carpetas de Dokploy de onde sacalas e un botón "Abrir na web".
+Están portadas todas as rutas do dashboard, Settings incluído (xa non hai `Placeholder`).
 
 | Portado                                                                | Pendente                                              |
 | --------------------------------------------------------------------- | ----------------------------------------------------- |
 | Layout: tema escuro, sidebar co `MENU`/`isEnabled`, cabeceira, hora   | Popovers de organización, invitacións e conta          |
-| Home                                                                   | Diálogo de actualización, onboarding                   |
-| Projects: filtros, etiquetas, orde, crear/editar/borrar, env do proxecto | Import/Export de proxectos, `HandleTag`, `VaultImport` |
-| Overview (services, backups, domains, deployments + cola)             | O resto de Settings                                    |
+| Home                                                                   | Onboarding                                             |
+| Projects: filtros, etiquetas, orde, crear/editar/borrar, env do proxecto, Import/Export, `HandleTag` | `VaultImport`                  |
+| Overview (services, backups, domains, deployments + cola)             |                                                       |
 | Páxinas de ambiente e de servizos (aplicación, compose, bases de datos) |                                                       |
-| Monitoring (gratuíto), Requests, Docker (8 pestanas)                  |                                                       |
+| Monitoring (gratuíto e de pago), Requests, Docker (8 pestanas)        |                                                       |
 | Schedules, Sandboxes, Traefik File System, Networks                   |                                                       |
 | Terminais de contedor e de servidor                                    |                                                       |
-| Settings: Web Server, Remote Servers, SSH Keys, Git, Registry, S3 Destinations, Notifications, Profile, Users, Sessions |  |
+| Settings: Web Server, Remote Servers, SSH Keys, Git, Registry, S3 Destinations, Notifications, Profile, Users, Sessions, Deployments, Tags, Certificates, Secrets, License, AI, Logs & Metrics, DNS, Audit Logs, SSO, Whitelabeling, Billing/Invoices/Cloud Servers, Custom Roles |  |
+
+Só na web (a app abre Dokploy no navegador):
+
+- Passkeys, 2FA, OAuth dos provedores Git, rexistrar/editar provedores SSO e xerar o
+  token SCIM: better-auth precisa unha sesión con cookie do navegador, non a API key.
+- Subscribirse a un plan novo de Stripe: precisa Stripe.js.
+
+As accións de `certificate-conflicts` están agochadas: Dokploy v0.31.8 non ten eses procedementos.
 
 Fóra de alcance: as rutas de auth (`/register`, `/invitation`, `/reset-password`…)
 e `/swagger`, porque a app autentícase con API key.
