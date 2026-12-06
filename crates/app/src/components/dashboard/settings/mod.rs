@@ -1,6 +1,7 @@
 //! ≈ `components/dashboard/settings`
 
 pub mod action_dialog;
+pub mod billing;
 pub mod api;
 pub mod cluster;
 pub mod destination;

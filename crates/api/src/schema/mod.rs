@@ -5,6 +5,7 @@ pub mod access_log;
 pub mod application;
 pub mod backups;
 pub mod bitbucket;
+pub mod cloud_server;
 pub mod compose;
 pub mod compose_template;
 pub mod database;

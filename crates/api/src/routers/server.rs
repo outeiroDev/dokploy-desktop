@@ -136,6 +136,11 @@ pub async fn get_server_metrics(
         .await
 }
 
+/// `server.count`: servidores do plan (os que conta a facturación de cloud).
+pub async fn count(client: &Client) -> Result<u32> {
+    client.query("server.count").await
+}
+
 /// `server.updateBuildsConcurrency`
 pub async fn update_builds_concurrency(client: &Client, server_id: &str, builds_concurrency: u32) -> Result<()> {
     client
