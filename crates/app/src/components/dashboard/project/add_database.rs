@@ -9,14 +9,15 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use super::form::{self, FormSelect, FormSelectEvent, HasServerChoice, SelectOption, ServerChoice};
+use crate::components::dashboard::project::server_choice::{self, HasServerChoice, ServerChoice};
 use crate::components::dashboard::projects::handle_project::OnSaved;
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
 use crate::components::icons::data_tools_icons::db_engine_icon;
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{dialog, form, sonner, switch};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::{api, schema, slug};
 
 /// `databasesMap`, na orde de Dokploy.
 const DATABASES: [(ServiceKind, &str); 6] = [
@@ -87,7 +88,7 @@ pub struct AddDatabase {
 pub fn open(environment_id: String, project_name: String, on_created: OnSaved, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| AddDatabase::new(environment_id, &project_name, on_created, window, cx));
     window.open_dialog(cx, move |dialog, _, _| {
-        dialog.w(px(672.)).title(form::dialog_title("Databases", None)).child(
+        dialog.w(px(672.)).title(dialog::header("Databases", None)).child(
             view.clone(),
         )
     });
@@ -102,7 +103,7 @@ impl HasServerChoice for AddDatabase {
 
 impl AddDatabase {
     fn new(environment_id: String, project_name: &str, on_created: OnSaved, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let slug = form::slugify(project_name);
+        let slug = slug::slugify(project_name);
         let input = |placeholder: &str, window: &mut Window, cx: &mut Context<Self>| {
             let placeholder = placeholder.to_string();
             cx.new(|cx| InputState::new(window, cx).placeholder(placeholder))
@@ -132,7 +133,7 @@ impl AddDatabase {
         let subs = vec![
             cx.subscribe_in(&name, window, |this: &mut Self, input, e: &InputEvent, window, cx| {
                 if matches!(e, InputEvent::Change) {
-                    let value = format!("{}-{}", this.slug, form::slugify(&input.read(cx).value()));
+                    let value = format!("{}-{}", this.slug, slug::slugify(&input.read(cx).value()));
                     this.app_name.update(cx, |s, cx| s.set_value(value, window, cx));
                 }
             }),
@@ -195,7 +196,7 @@ impl AddDatabase {
         if name.is_empty() {
             self.errors.push(("name", "Name required".into()));
         }
-        if let Err(e) = form::validate_app_name(&app_name) {
+        if let Err(e) = schema::validate_app_name(&app_name) {
             self.errors.push(("appName", e.into()));
         }
         if !valid_password(&password) {
@@ -225,7 +226,7 @@ impl AddDatabase {
         let user = text(&self.database_user, cx);
         let db_name = text(&self.database_name, cx);
         let or = |v: String, d: &str| if v.is_empty() { d.to_string() } else { v };
-        let server_id = form::server_id(&self.server, cx).map_or(Value::Null, Value::from);
+        let server_id = server_choice::server_id(&self.server, cx).map_or(Value::Null, Value::from);
         let mut input = json!({
             "name": name,
             "appName": app_name,
@@ -276,7 +277,7 @@ impl AddDatabase {
                         (this.on_created)(window, cx);
                     }
                     Err(err) => {
-                        this.error = Some(form::error_message(&err).into());
+                        this.error = Some(api::error_message(&err).into());
                         sonner::error("Error creating a database", cx);
                     }
                 }
@@ -372,9 +373,9 @@ impl Render for AddDatabase {
                             .flex()
                             .flex_col()
                             .gap_2()
-                            .child(form::field(form::label("Name"), Input::new(&self.name).h_10(), self.error_for("name")))
+                            .child(form::field(form::label("Name"), Input::new(&self.name).h_10(), None, self.error_for("name")))
                             .when(self.has_servers, |el| {
-                                el.child(form::field(form::label("Select a Server"), self.server.clone(), None))
+                                el.child(form::field(form::label("Select a Server"), self.server.clone(), None, None))
                             })
                             .child(form::field(
                                 form::label_with_help(
@@ -383,11 +384,13 @@ impl Render for AddDatabase {
                                     "This will be the name of the Docker Swarm service",
                                 ),
                                 Input::new(&self.app_name).h_10(),
+                                None,
                                 self.error_for("appName"),
                             ))
                             .child(form::field(
                                 form::label("Description"),
                                 Textarea::new(&self.description).h_24(),
+                                None,
                                 None,
                             ))
                             .when(matches!(kind, ServiceKind::Mariadb | ServiceKind::Mysql | ServiceKind::Postgres), |el| {
@@ -395,43 +398,49 @@ impl Render for AddDatabase {
                                     form::label("Database Name"),
                                     Input::new(&self.database_name).h_10(),
                                     None,
+                                    None,
                                 ))
                             })
                             .when(kind == ServiceKind::Libsql, |el| {
-                                el.child(form::field(form::label("Sqld Node"), self.sqld_node.clone(), None))
+                                el.child(form::field(form::label("Sqld Node"), self.sqld_node.clone(), None, None))
                             })
                             .when(kind == ServiceKind::Libsql && is_replica, |el| {
                                 el.child(form::field(
                                     form::label("Sqld Primary URL"),
                                     Input::new(&self.sqld_primary_url).h_10(),
+                                    None,
                                     self.error_for("sqldPrimaryUrl"),
                                 ))
                             })
                             .when(kind == ServiceKind::Libsql, |el| {
-                                el.child(form::field(form::label("Enable Namespaces"), self.namespaces.clone(), None))
+                                el.child(form::field(form::label("Enable Namespaces"), self.namespaces.clone(), None, None))
                             })
                             .when(kind != ServiceKind::Redis, |el| {
                                 el.child(form::field(
                                     form::label("Database User"),
                                     Input::new(&self.database_user).h_10(),
                                     None,
+                                    None,
                                 ))
                             })
                             .child(form::field(
                                 form::label("Database Password"),
                                 form::password_input("generate-db-password", &self.password),
+                                None,
                                 self.error_for("databasePassword"),
                             ))
                             .when(matches!(kind, ServiceKind::Mariadb | ServiceKind::Mysql), |el| {
                                 el.child(form::field(
                                     form::label("Database Root password"),
                                     form::password_input("generate-db-root-password", &self.root_password),
+                                    None,
                                     self.error_for("databaseRootPassword"),
                                 ))
                             })
                             .child(form::field(
                                 form::label("Docker image"),
                                 Input::new(&self.docker_image).h_10(),
+                                None,
                                 None,
                             ))
                             .when(kind == ServiceKind::Mongo, |el| {

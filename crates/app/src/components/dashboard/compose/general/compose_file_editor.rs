@@ -7,11 +7,10 @@ use gpui_kit::component::input::{Editor, EditorState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
 use crate::components::dashboard::file_system::show_traefik_file::validate_yaml;
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::{api, session};
 

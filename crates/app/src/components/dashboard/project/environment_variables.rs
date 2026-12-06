@@ -8,11 +8,10 @@ use gpui_kit::component::input::{Editor, EditorState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::form;
 use crate::components::dashboard::projects::handle_project::OnSaved;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::{api, session};
 
@@ -36,9 +35,9 @@ pub fn open(environment_id: String, on_saved: OnSaved, window: &mut Window, cx: 
         dialog
             // `sm:max-w-6xl`
             .w(px(1152.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Environment Variables",
-                Some("Update the environment variables that are accessible to all services in this environment."),
+                Some("Update the environment variables that are accessible to all services in this environment.".into()),
             ))
             .child(view.clone())
     });

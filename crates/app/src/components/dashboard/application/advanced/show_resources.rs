@@ -8,13 +8,17 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::{Map, Value, json};
 
-use super::form::{self, FormSelect, OnError, SelectOption};
 use super::{ServiceData, reload, update_service};
+use crate::components::dashboard::application::advanced::json_number_text;
+use crate::components::dashboard::shared::form_select::{FormSelect, SelectOption};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
-use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::{card, form, tooltip};
 use crate::globals::{color, radius};
+use crate::utils::api::OnError;
+use crate::utils::api;
 
 const CPU_STEP: f64 = 0.25;
 const MEMORY_STEP_MB: f64 = 256.;
@@ -171,11 +175,11 @@ impl ShowResources {
             ULIMIT_PRESETS.iter().map(|(v, l)| SelectOption::new(*v, *l)).collect(),
             cx,
         );
-        select.update(cx, |s, cx| s.set_value(Some(name), cx));
+        select.update(cx, |s, cx| s.set_value(name, cx));
         let soft_state = form::input_state("65535", window, cx);
         let hard_state = form::input_state("65535", window, cx);
-        form::set(&soft_state, soft, window, cx);
-        form::set(&hard_state, hard, window, cx);
+        form::set_value(&soft_state, soft, window, cx);
+        form::set_value(&hard_state, hard, window, cx);
         self.ulimits.push(Ulimit {
             name: select,
             soft: soft_state,
@@ -199,13 +203,13 @@ impl ShowResources {
                 a.iter()
                     .map(|u| {
                         let name = u.get("Name").and_then(Value::as_str).unwrap_or_default().to_string();
-                        (name, form::json_number_text(u.get("Soft")), form::json_number_text(u.get("Hard")))
+                        (name, json_number_text(u.get("Soft")), json_number_text(u.get("Hard")))
                     })
                     .collect()
             })
             .unwrap_or_default();
         for (state, value) in self.inputs.clone().iter().zip(values) {
-            form::set(state, value, window, cx);
+            form::set_value(state, value, window, cx);
         }
         self.ulimits.clear();
         for (name, soft, hard) in ulimits {
@@ -219,7 +223,7 @@ impl ShowResources {
         let state = self.inputs[ix].clone();
         let current = converter.to_value(&form::value(&state, cx));
         let next = if up { current + step } else { (current - step).max(0.) };
-        form::set(&state, converter.raw_from(next), window, cx);
+        form::set_value(&state, converter.raw_from(next), window, cx);
         cx.notify();
     }
 
@@ -241,7 +245,7 @@ impl ShowResources {
         }
         let mut ulimits = Vec::new();
         for (ix, u) in self.ulimits.iter().enumerate() {
-            let name = u.name.read(cx).value().unwrap_or_default().to_string();
+            let name = u.name.read(cx).selected().unwrap_or_default().to_string();
             if name.is_empty() {
                 self.errors.insert(format!("{ix}.Name"), "Name is required".into());
             }
@@ -276,7 +280,7 @@ impl ShowResources {
         self.pending = true;
         cx.notify();
         let request = update_service(&self.service, fields, cx);
-        form::mutate(
+        api::mutate(
             request,
             "Resources Updated",
             OnError::Toast("Error updating the resources"),
@@ -315,7 +319,7 @@ impl ShowResources {
                     .items_center()
                     .gap_2()
                     .child(form::label(label))
-                    .child(form::info_tooltip(("resources-info", ix), help)),
+                    .child(tooltip::info(("resources-info", ix), help)),
             )
             .child(
                 div()
@@ -415,8 +419,8 @@ impl Render for ShowResources {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ulimits: Vec<Div> = self.ulimits.iter().enumerate().map(|(ix, u)| self.ulimit_row(ix, u, cx)).collect();
         let has_ulimits = !ulimits.is_empty();
-        form::card()
-            .child(card::card_header().child(form::header_text(
+        layout::card()
+            .child(card::card_header().child(layout::header_text(
                 "Resources",
                 "If you want to decrease or increase the resources to a specific. application or database",
             )))
@@ -462,7 +466,7 @@ impl Render for ShowResources {
                                                     .items_center()
                                                     .gap_2()
                                                     .child(div().text_base().font_weight(FontWeight::MEDIUM).child("Ulimits"))
-                                                    .child(form::info_tooltip(
+                                                    .child(tooltip::info(
                                                         "ulimits-info",
                                                         "Set resource limits for the container. Each ulimit has a soft limit (warning threshold) and hard limit (maximum allowed). Use -1 for unlimited.",
                                                     )),

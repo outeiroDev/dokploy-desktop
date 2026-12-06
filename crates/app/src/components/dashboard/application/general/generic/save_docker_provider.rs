@@ -9,9 +9,8 @@ use gpui_kit::*;
 use serde_json::json;
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
-use crate::components::dashboard::application::form;
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::utils::api;
 
 pub struct SaveDockerProvider {
@@ -58,14 +57,14 @@ impl SaveDockerProvider {
 
     fn reset(&mut self, app: &Application, window: &mut Window, cx: &mut Context<Self>) {
         self.loaded = true;
-        form::set_input(&self.docker_image, app.docker_image.clone().unwrap_or_default(), window, cx);
-        form::set_input(&self.password, app.password.clone().unwrap_or_default(), window, cx);
-        form::set_input(&self.username, app.username.clone().unwrap_or_default(), window, cx);
-        form::set_input(&self.registry_url, app.registry_url.clone().unwrap_or_default(), window, cx);
+        form::set_value(&self.docker_image, app.docker_image.clone().unwrap_or_default(), window, cx);
+        form::set_value(&self.password, app.password.clone().unwrap_or_default(), window, cx);
+        form::set_value(&self.username, app.username.clone().unwrap_or_default(), window, cx);
+        form::set_value(&self.registry_url, app.registry_url.clone().unwrap_or_default(), window, cx);
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
-        let image = form::input_value(&self.docker_image, cx);
+        let image = form::value_trimmed(&self.docker_image, cx);
         self.image_error = image.is_empty();
         if self.image_error || self.submitting {
             cx.notify();
@@ -123,11 +122,11 @@ impl Render for SaveDockerProvider {
             .child(row(
                 form::item()
                     .child(labelled("Docker Image", "Include the registry unless it's a Docker Hub image."))
-                    .child(form::text_input(&self.docker_image))
+                    .child(form::input(&self.docker_image))
                     .when(self.image_error, |el| el.child(form::message("Docker image is required"))),
                 form::item()
                     .child(labelled("Registry URL", "Only used to log in. It isn't added to the image URL."))
-                    .child(form::text_input(&self.registry_url)),
+                    .child(form::input(&self.registry_url)),
             ))
             .child(row(
                 form::text_field("Username", &self.username, None),

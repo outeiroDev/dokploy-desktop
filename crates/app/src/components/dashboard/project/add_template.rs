@@ -13,14 +13,15 @@ use gpui_kit::component::popover::Popover;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::form::{self, FormSelect, HasServerChoice, ServerChoice};
+use crate::components::dashboard::project::server_choice::{self, HasServerChoice, ServerChoice};
 use crate::components::dashboard::projects::handle_project::OnSaved;
+use crate::components::dashboard::shared::form_select::FormSelect;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::skipped_domains_toast::warn_skipped_domains;
 use crate::components::ui::badge::{self, Variant as BadgeVariant};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::{api, remote_image, session, storage};
 
@@ -126,7 +127,7 @@ impl AddTemplate {
         cx.spawn(async move |this, cx| {
             let Ok((templates, tags, bookmarks)) = request.await else { return };
             this.update(cx, |this, cx| {
-                this.templates = Some(templates.map_err(|e| form::error_message(&anyhow::Error::from(e)).into()));
+                this.templates = Some(templates.map_err(|e| api::error_message(&anyhow::Error::from(e)).into()));
                 this.tags = Some(tags);
                 this.bookmarks = Some(bookmarks);
                 cx.notify();
@@ -450,9 +451,9 @@ impl Render for AddTemplate {
                     .gap_6()
                     .when(width >= 1024., |el| el.items_center().justify_between())
                     .when(width < 1024., |el| el.flex_col())
-                    .child(form::dialog_title(
+                    .child(dialog::header(
                         "Create from Template",
-                        Some("Create an open source application from a template"),
+                        Some("Create an open source application from a template".into()),
                     ))
                     .child(
                         div()
@@ -652,7 +653,7 @@ impl ConfirmTemplate {
         let name = self.template.name.clone();
         let input = DeployTemplate {
             environment_id: self.environment_id.clone(),
-            server_id: form::server_id(&self.server, cx),
+            server_id: server_choice::server_id(&self.server, cx),
             id: self.template.id.clone(),
             base_url: self.base_url.clone(),
         };

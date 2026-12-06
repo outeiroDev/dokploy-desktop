@@ -10,12 +10,12 @@ use gpui_kit::component::input::{Editor, EditorState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::{self, error_message};
 use crate::components::dashboard::file_system::show_traefik_file::validate_yaml;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, form, sonner};
 use crate::globals::{color, radius};
+use crate::utils::api::error_message;
 use crate::utils::{Callback, api};
 
 const PLACEHOLDER: &str = "http:
@@ -45,7 +45,7 @@ pub fn open(application_id: String, current: String, on_saved: Callback, window:
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(896.))
-            .title(form::dialog_title("Update traefik config", Some("Update the traefik config".into())))
+            .title(dialog::header("Update traefik config", Some("Update the traefik config".into())))
             .child(view.clone())
     });
 }

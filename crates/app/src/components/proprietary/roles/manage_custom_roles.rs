@@ -16,15 +16,14 @@ use gpui_kit::component::popover::Popover;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::shell;
 use crate::components::proprietary::enterprise_feature_gate::{self, LockedProps};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::select::{SelectOption, select};
-use crate::components::ui::sonner;
 use crate::components::ui::switch::switch;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api::{self, Remote};
 use crate::utils::session;
@@ -920,7 +919,7 @@ impl HandleCustomRole {
         let name = form::input_state("e.g. developer, viewer, deployer", window, cx);
         let domains = cx.new(|cx| TextareaState::new(window, cx).placeholder("*.lab.example.com").rows(3));
         if let Some(r) = &role {
-            form::set_input(&name, r.role.clone(), window, cx);
+            form::set_value(&name, r.role.clone(), window, cx);
             let text = r.allowed_domains.join("\n");
             domains.update(cx, |s, cx| s.set_value(text, window, cx));
         }
@@ -1047,7 +1046,7 @@ impl HandleCustomRole {
                     .cursor_pointer()
                     .hover(|s| s.bg(color::alpha(color::muted(), 0.5)))
                     .on_click(cx.listener(move |this, _, window, cx| {
-                        form::set_input(&this.name, name, window, cx);
+                        form::set_value(&this.name, name, window, cx);
                         this.permissions = preset_permissions(preset);
                         this.name_error = None;
                         cx.notify();
@@ -1281,7 +1280,7 @@ impl Render for HandleCustomRole {
             .child(
                 form::item()
                     .child(form::label("Role Name"))
-                    .child(form::text_input(&self.name))
+                    .child(form::input(&self.name))
                     .when_some(self.name_error, |el, e| el.child(form::message(e))),
             )
             .when(!is_edit, |el| el.child(self.presets(width, cx)))

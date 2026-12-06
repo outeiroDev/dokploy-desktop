@@ -9,9 +9,9 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
+use crate::components::ui::form;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::color;
 
@@ -152,13 +152,13 @@ impl Render for UpdateDatabasePassword {
                     "This will change the {lower} both in the running database container and in Dokploy. The container must be running for this operation to succeed."
                 ),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label(format!("New {}", self.label)),
                 form::input(&self.password),
                 None,
                 self.errors.0.map(Into::into),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label(format!("Confirm {}", self.label)),
                 form::input(&self.confirm),
                 None,

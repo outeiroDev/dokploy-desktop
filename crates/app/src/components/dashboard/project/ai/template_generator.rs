@@ -9,10 +9,11 @@ use gpui_kit::component::input::{EditorState, InputEvent, InputState, TextareaSt
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::project::form::{self, FormSelect, FormSelectEvent, HasServerChoice, SelectOption, ServerChoice};
+use crate::components::dashboard::project::server_choice::{self, HasServerChoice, ServerChoice};
 use crate::components::dashboard::projects::handle_project::OnSaved;
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -72,7 +73,7 @@ pub fn open(environment_id: String, on_created: OnSaved, window: &mut Window, cx
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(896.))
-            .title(form::dialog_title("AI Assistant", Some("Create a custom template based on your needs")))
+            .title(dialog::header("AI Assistant", Some("Create a custom template based on your needs".into())))
             .child(
                 view.clone(),
             )
@@ -145,7 +146,7 @@ impl TemplateGenerator {
 
     /// `templateInfo.server` (nome para a revisión).
     pub(super) fn server_name(&self, cx: &App) -> Option<String> {
-        let id = form::server_id(&self.server, cx)?;
+        let id = server_choice::server_id(&self.server, cx)?;
         self.servers.iter().find(|s| s.server_id == id).map(|s| s.name.clone())
     }
 
@@ -167,7 +168,7 @@ impl TemplateGenerator {
         cx.notify();
         let ai_id = self.ai_id(cx);
         let input = self.user_input.read(cx).value().to_string();
-        let server_id = form::server_id(&self.server, cx).unwrap_or_default();
+        let server_id = server_choice::server_id(&self.server, cx).unwrap_or_default();
         let request = api::call(cx, move |c| async move { ai::suggest(&c, &ai_id, &input, &server_id).await });
         cx.spawn(async move |this, cx| {
             let result = request.await;
@@ -178,7 +179,7 @@ impl TemplateGenerator {
                         this.suggest_state = SuggestState::Idle;
                     }
                     Err(err) => {
-                        let message = form::error_message(&err);
+                        let message = api::error_message(&err);
                         sonner::error("Error generating suggestions", cx);
                         this.suggest_state = SuggestState::Failed(message.into());
                     }
@@ -329,7 +330,7 @@ impl TemplateGenerator {
                 .collect::<Vec<_>>()
                 .join("\n"),
             domains: details.domains,
-            server_id: form::server_id(&self.server, cx),
+            server_id: server_choice::server_id(&self.server, cx),
             config_files: details.config_files.unwrap_or_default(),
         };
         self.pending = true;

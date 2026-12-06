@@ -5,9 +5,8 @@ use dokploy_api::routers::organization;
 use gpui_kit::*;
 
 use crate::components::dashboard::settings::shell;
-use crate::components::dashboard::shared::form;
 use crate::components::ui::icon::Lucide;
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{form, sonner, switch};
 use crate::utils::{api, session};
 
 pub struct SecuritySettings {

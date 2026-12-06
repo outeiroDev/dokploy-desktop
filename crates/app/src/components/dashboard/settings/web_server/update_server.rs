@@ -227,7 +227,7 @@ impl Render for UpdateServer {
         let checking = (self.has_checked_update && self.pending).then(|| {
             big_status(
                 color::alpha(blue().into(), 0.4),
-                crate::components::dashboard::application::advanced::form::spinner(px(32.)).into_any_element(),
+                crate::components::ui::icon::spinner(px(32.)).into_any_element(),
                 "Checking for updates...",
                 "Please wait while we pull the latest version information from Docker Hub.",
             )
@@ -270,7 +270,7 @@ impl Render for UpdateServer {
                 .disabled(self.pending)
                 .on_click(cx.listener(|this, _, window, cx| this.check_updates(window, cx)))
                 .child(if self.pending {
-                    crate::components::dashboard::application::advanced::form::spinner(px(16.)).into_any_element()
+                    crate::components::ui::icon::spinner(px(16.)).into_any_element()
                 } else {
                     icon(Lucide::RefreshCcw).into_any_element()
                 })

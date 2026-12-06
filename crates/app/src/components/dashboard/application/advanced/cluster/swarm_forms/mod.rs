@@ -21,9 +21,13 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
-use crate::components::dashboard::application::advanced::form::{self, FormSelect, OnError, SelectOption};
-use crate::components::dashboard::application::advanced::{ServiceData, reload, update_service};
+use crate::components::dashboard::application::advanced::{ServiceData, json_number_text, parse_number, reload, update_service};
+use crate::components::dashboard::shared::form_select::{FormSelect, SelectOption};
+use crate::components::dashboard::shared::layout;
 use crate::components::ui::button::{Button, Size, Variant};
+use crate::components::ui::form;
+use crate::utils::api::OnError;
+use crate::utils::api;
 
 /// Gardar `{ <key>: value }` no servizo e recargalo (o `onSubmit` común dos formularios).
 pub fn save<T: 'static>(
@@ -39,7 +43,7 @@ pub fn save<T: 'static>(
     fields.insert(key.into(), value);
     let request = update_service(service, fields, cx);
     let service = service.clone();
-    form::mutate(request, success, on_error, window, cx, move |this, ok, _, cx| {
+    api::mutate(request, success, on_error, window, cx, move |this, ok, _, cx| {
         if ok {
             reload(&service, cx);
         }
@@ -55,7 +59,7 @@ pub fn actions<T: 'static>(
     on_clear: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
     on_save: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
 ) -> Div {
-    form::footer()
+    layout::footer()
         .child(
             Button::new("swarm-clear")
                 .variant(Variant::Outline)
@@ -100,8 +104,8 @@ impl KvRows {
     pub fn push(&mut self, key: &str, value: &str, window: &mut Window, cx: &mut App) {
         let k = form::input_state(self.placeholders.0, window, cx);
         let v = form::input_state(self.placeholders.1, window, cx);
-        form::set(&k, key.to_string(), window, cx);
-        form::set(&v, value.to_string(), window, cx);
+        form::set_value(&k, key.to_string(), window, cx);
+        form::set_value(&v, value.to_string(), window, cx);
         self.rows.push((k, v));
     }
 
@@ -110,7 +114,7 @@ impl KvRows {
         self.rows.clear();
         if let Some(Value::Object(map)) = object {
             for (k, v) in map {
-                let v = v.as_str().map(str::to_string).unwrap_or_else(|| form::json_number_text(Some(v)));
+                let v = v.as_str().map(str::to_string).unwrap_or_else(|| json_number_text(Some(v)));
                 self.push(k, &v, window, cx);
             }
         }
@@ -217,10 +221,10 @@ impl ScalarForm {
         for (field, control) in self.spec.fields.iter().zip(&self.controls) {
             let value = object.and_then(|o| o.get(field.key()));
             match control {
-                Control::Number(state) => form::set(state, form::json_number_text(value), window, cx),
+                Control::Number(state) => form::set_value(state, json_number_text(value), window, cx),
                 Control::Select(select) => {
                     let v = value.and_then(Value::as_str).map(str::to_string);
-                    select.update(cx, |s, cx| s.set_value(v.as_deref(), cx));
+                    select.update(cx, |s, cx| s.set_value(v.clone().unwrap_or_default(), cx));
                 }
             }
         }
@@ -231,7 +235,7 @@ impl ScalarForm {
         let mut object = Map::new();
         for (field, control) in self.spec.fields.iter().zip(&self.controls) {
             match control {
-                Control::Number(state) => match form::parse_number(&form::value(state, cx)) {
+                Control::Number(state) => match parse_number(&form::value(state, cx)) {
                     Ok(Some(n)) => {
                         object.insert(field.key().into(), n);
                     }
@@ -241,7 +245,7 @@ impl ScalarForm {
                     }
                 },
                 Control::Select(select) => {
-                    if let Some(v) = select.read(cx).value() {
+                    if let Some(v) = select.read(cx).selected() {
                         object.insert(field.key().into(), v.into());
                     }
                 }
@@ -277,7 +281,7 @@ impl Render for ScalarForm {
                 Control::Number(state) => form::input(state).into_any_element(),
                 Control::Select(select) => select.clone().into_any_element(),
             };
-            form::item_described(label, desc, control, self.errors.get(field.key()).cloned())
+            form::field_described(label, desc, control, self.errors.get(field.key()).cloned())
         });
         div()
             .flex()

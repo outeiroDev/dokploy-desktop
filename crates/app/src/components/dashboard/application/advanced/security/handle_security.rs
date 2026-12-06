@@ -7,12 +7,11 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::{self, error_message};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
-use crate::utils::api;
+use crate::components::ui::{dialog, form, sonner};
+use crate::utils::api::{self, error_message};
 
 pub struct HandleSecurity {
     service: Entity<ServiceData>,
@@ -31,7 +30,7 @@ pub fn open(service: Entity<ServiceData>, security_id: Option<String>, window: &
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(512.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Security",
                 Some(format!("{verb} security to your application").into()),
             ))
@@ -48,8 +47,8 @@ impl HandleSecurity {
             cx.spawn_in(window, async move |this, cx| {
                 if let Ok(s) = request.await {
                     this.update_in(cx, |this, window, cx| {
-                        form::set(&this.username, s.username.clone(), window, cx);
-                        form::set(&this.password, s.password.clone(), window, cx);
+                        form::set_value(&this.username, s.username.clone(), window, cx);
+                        form::set_value(&this.password, s.password.clone(), window, cx);
                     })
                     .ok();
                 }
@@ -118,14 +117,14 @@ impl HandleSecurity {
 
 impl Render for HandleSecurity {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let label = |t: &'static str| Some(form::label(t).into_any_element());
+        let label = |t: &'static str| form::label(t);
         div()
             .flex()
             .flex_col()
             .gap_4()
             .when_some(self.api_error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::item(label("Username"), form::input(&self.username), None, self.errors[0].clone()))
-            .child(form::item(label("Password"), form::input(&self.password), None, self.errors[1].clone()))
+            .child(form::field(label("Username"), form::input(&self.username), None, self.errors[0].clone()))
+            .child(form::field(label("Password"), form::input(&self.password), None, self.errors[1].clone()))
             .child(
                 div().flex().justify_end().child(
                     Button::new("submit-security")

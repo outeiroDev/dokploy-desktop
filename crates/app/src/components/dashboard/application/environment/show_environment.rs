@@ -7,11 +7,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::Value;
 
-use crate::components::ui::secrets::{self, Secrets};
 use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::form;
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::secrets::{self, Secrets};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::color;
 use crate::utils::{api, session};
 

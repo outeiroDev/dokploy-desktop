@@ -10,9 +10,9 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::shared::{form, select_field};
+use crate::components::dashboard::shared::select_field;
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{form, sonner, switch};
 use crate::globals::{color, radius};
 use crate::utils::{api, session};
 
@@ -245,13 +245,13 @@ impl Render for AddApiKey {
                         )),
                 )
                 .when(enabled, |el| {
-                    el.child(form::item(
+                    el.child(form::field(
                         form::label("Time Window"),
                         select_field::select(&self.rate_limit_time_window, "Select time window"),
                         Some("The duration in which requests are counted"),
                         None,
                     ))
-                    .child(form::item(
+                    .child(form::field(
                         form::label("Maximum Requests"),
                         form::input(&self.rate_limit_max),
                         Some("Maximum number of requests allowed within the time window"),
@@ -267,20 +267,20 @@ impl Render for AddApiKey {
             .gap_4()
             .max_h(px(560.))
             .overflow_y_scroll()
-            .child(form::item(
+            .child(form::field(
                 form::label("Name"),
                 form::input(&self.name),
                 Some("Maximum 32 characters"),
                 self.name_error.clone().map(SharedString::from),
             ))
-            .child(form::item(form::label("Prefix"), form::input(&self.prefix), None, None))
-            .child(form::item(
+            .child(form::field(form::label("Prefix"), form::input(&self.prefix), None, None))
+            .child(form::field(
                 form::label("Expiration"),
                 select_field::select(&self.expires_in, "Select expiration time"),
                 None,
                 None,
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Organization"),
                 select_field::select(&self.organization, "Select organization"),
                 None,
@@ -289,19 +289,19 @@ impl Render for AddApiKey {
             .child(rate_limiting)
             .child(
                 section("Request Limiting")
-                    .child(form::item(
+                    .child(form::field(
                         form::label("Total Request Limit"),
                         form::input(&self.remaining),
                         Some("Total number of requests allowed (leave empty for unlimited)"),
                         None,
                     ))
-                    .child(form::item(
+                    .child(form::field(
                         form::label("Refill Amount"),
                         form::input(&self.refill_amount),
                         Some("Number of requests to add on each refill"),
                         None,
                     ))
-                    .child(form::item(
+                    .child(form::field(
                         form::label("Refill Interval"),
                         select_field::select(&self.refill_interval, "Select refill interval"),
                         Some("How often to refill the request limit"),

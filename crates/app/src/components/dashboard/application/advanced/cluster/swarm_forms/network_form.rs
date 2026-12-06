@@ -6,9 +6,10 @@ use serde_json::{Map, Value};
 
 use super::{KvRows, actions, add_button, save};
 use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form::{self, OnError};
 use crate::components::ui::button::{Button, Size, Variant};
+use crate::components::ui::form;
 use crate::globals::{color, radius};
+use crate::utils::api::OnError;
 
 struct NetworkRow {
     target: Entity<InputState>,
@@ -47,8 +48,8 @@ impl NetworkForm {
     fn push(&mut self, target: &str, aliases: &str, opts: Option<&Value>, window: &mut Window, cx: &mut Context<Self>) {
         let t = form::input_state("my-network", window, cx);
         let a = form::input_state("alias1, alias2, alias3", window, cx);
-        form::set(&t, target.to_string(), window, cx);
-        form::set(&a, aliases.to_string(), window, cx);
+        form::set_value(&t, target.to_string(), window, cx);
+        form::set_value(&a, aliases.to_string(), window, cx);
         let mut driver_opts = KvRows::new(("com.docker.network.driver.mtu", "1500"));
         driver_opts.reset_from(opts, window, cx);
         self.networks.push(NetworkRow {
@@ -134,14 +135,14 @@ impl NetworkForm {
             .rounded(radius::sm())
             .border_1()
             .border_color(color::border())
-            .child(form::item(
-                Some(form::label("Network Name").into_any_element()),
+            .child(form::field(
+                form::label("Network Name"),
                 form::input(&n.target),
                 Some("The name of the network to attach to"),
                 None,
             ))
-            .child(form::item(
-                Some(form::label("Aliases (optional)").into_any_element()),
+            .child(form::field(
+                form::label("Aliases (optional)"),
                 form::input(&n.aliases),
                 Some("Comma-separated list of network aliases"),
                 None,

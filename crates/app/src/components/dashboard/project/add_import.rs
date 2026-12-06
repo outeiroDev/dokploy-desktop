@@ -9,15 +9,16 @@ use gpui_kit::component::input::{Editor, EditorState, Input, InputEvent, InputSt
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::form::{self, FormSelect, HasServerChoice, ServerChoice};
+use crate::components::dashboard::project::server_choice::{self, HasServerChoice, ServerChoice};
 use crate::components::dashboard::projects::handle_project::OnSaved;
+use crate::components::dashboard::shared::form_select::FormSelect;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::skipped_domains_toast::warn_skipped_domains;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, form, sonner};
 use crate::globals::{color, radius};
-use crate::utils::{api, session};
+use crate::utils::{api, schema, session, slug};
 
 pub struct AddImport {
     environment_id: String,
@@ -38,9 +39,9 @@ pub fn open(environment_id: String, project_name: String, on_created: OnSaved, w
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(576.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Import Compose",
-                Some("Paste a base64-encoded compose export to preview and import it"),
+                Some("Paste a base64-encoded compose export to preview and import it".into()),
             ))
             .child(view.clone())
     });
@@ -55,7 +56,7 @@ impl HasServerChoice for AddImport {
 
 impl AddImport {
     fn new(environment_id: String, project_name: &str, on_created: OnSaved, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let slug = form::slugify(project_name);
+        let slug = slug::slugify(project_name);
         let name = cx.new(|cx| InputState::new(window, cx).placeholder("My App"));
         let app_name = cx.new(|cx| InputState::new(window, cx).placeholder("my-app").default_value(format!("{slug}-")));
         let base64 = cx.new(|cx| {
@@ -66,7 +67,7 @@ impl AddImport {
         let server = ServerChoice::load(true, window, cx);
         let subs = vec![cx.subscribe_in(&name, window, |this: &mut Self, input, e: &InputEvent, window, cx| {
             if matches!(e, InputEvent::Change) {
-                let value = format!("{}-{}", this.slug, form::slugify(&input.read(cx).value()));
+                let value = format!("{}-{}", this.slug, slug::slugify(&input.read(cx).value()));
                 this.app_name.update(cx, |s, cx| s.set_value(value, window, cx));
             }
         })];
@@ -101,7 +102,7 @@ impl AddImport {
         if name.is_empty() {
             self.errors.push(("name", "Name is required".into()));
         }
-        if let Err(e) = form::validate_app_name(&app_name) {
+        if let Err(e) = schema::validate_app_name(&app_name) {
             self.errors.push(("appName", e.into()));
         }
         if base64.is_empty() {
@@ -111,7 +112,7 @@ impl AddImport {
             cx.notify();
             return;
         }
-        let server_id = form::server_id(&self.server, cx);
+        let server_id = server_choice::server_id(&self.server, cx);
         let input = PreviewTemplate {
             app_name: app_name.clone(),
             base64: base64.clone(),
@@ -135,7 +136,7 @@ impl AddImport {
                 match result {
                     Ok(info) => open_preview(info, pending, window, cx),
                     Err(err) => {
-                        sonner::error(form::error_message(&err), cx);
+                        sonner::error(api::error_message(&err), cx);
                     }
                 }
                 cx.notify();
@@ -153,7 +154,7 @@ impl Render for AddImport {
             .flex()
             .flex_col()
             .gap_4()
-            .child(form::field(form::label("Name"), Input::new(&self.name).h_10(), self.error_for("name")))
+            .child(form::field(form::label("Name"), Input::new(&self.name).h_10(), None, self.error_for("name")))
             .when(self.has_servers, |el| {
                 el.child(form::field(
                     form::label_with_help(
@@ -163,12 +164,14 @@ impl Render for AddImport {
                     ),
                     self.server.clone(),
                     None,
+                    None,
                 ))
             })
-            .child(form::field(form::label("App Name"), Input::new(&self.app_name).h_10(), self.error_for("appName")))
+            .child(form::field(form::label("App Name"), Input::new(&self.app_name).h_10(), None, self.error_for("appName")))
             .child(form::field(
                 form::label("Configuration (Base64)"),
                 Textarea::new(&self.base64).h_32().font_family("monospace"),
+                None,
                 self.error_for("base64"),
             ))
             .child(
@@ -442,7 +445,7 @@ fn import(request: ImportRequest, importing: Entity<bool>, window: &mut Window, 
                         on_created(window, cx);
                     }
                     Err(err) => {
-                        sonner::error(form::error_message(&err), cx);
+                        sonner::error(api::error_message(&err), cx);
                     }
                 }
             })

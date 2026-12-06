@@ -14,12 +14,11 @@ use gpui_kit::*;
 use regex::Regex;
 
 use super::constants::S3_PROVIDERS;
-use crate::components::dashboard::application::advanced::form;
 use crate::components::dashboard::settings::group_select::{Group, GroupSelect};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon, trash_2};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{dialog, form, sonner, switch};
 use crate::globals::{color, radius};
 use crate::utils::{Callback, api, session};
 
@@ -94,7 +93,7 @@ pub fn open(destination_id: Option<String>, on_saved: Callback, window: &mut Win
         // `sm:max-w-2xl`
         dialog
             .w(px(672.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 title,
                 Some(
                     "In this section, you can configure and add new destinations for your backups. Please ensure that you provide the correct information to guarantee secure and efficient storage."
@@ -183,21 +182,21 @@ impl HandleDestinations {
     }
 
     fn fill(&mut self, d: Destination, window: &mut Window, cx: &mut Context<Self>) {
-        form::set(&self.name, d.name, window, cx);
+        form::set_value(&self.name, d.name, window, cx);
         let provider = d.provider.unwrap_or_default();
         self.provider.update(cx, |s, cx| s.set_value(provider, cx));
-        form::set(&self.access_key, d.access_key, window, cx);
-        form::set(&self.secret_access_key, d.secret_access_key, window, cx);
-        form::set(&self.bucket, d.bucket, window, cx);
-        form::set(&self.region, d.region, window, cx);
-        form::set(&self.endpoint, d.endpoint, window, cx);
+        form::set_value(&self.access_key, d.access_key, window, cx);
+        form::set_value(&self.secret_access_key, d.secret_access_key, window, cx);
+        form::set_value(&self.bucket, d.bucket, window, cx);
+        form::set_value(&self.region, d.region, window, cx);
+        form::set_value(&self.endpoint, d.endpoint, window, cx);
         self.flags.clear();
         for flag in d.additional_flags.unwrap_or_default() {
             self.add_flag(Some(flag), window, cx);
         }
         self.encryption_enabled = d.encryption_enabled;
         self.has_stored_key = d.encryption_key.is_some();
-        form::set(&self.encryption_key, d.encryption_key.unwrap_or_default(), window, cx);
+        form::set_value(&self.encryption_key, d.encryption_key.unwrap_or_default(), window, cx);
         // `readOnly={hasStoredKey}`
         let stored = self.has_stored_key;
         self.encryption_key.update(cx, |s, cx| s.set_disabled(stored, cx));
@@ -208,7 +207,7 @@ impl HandleDestinations {
     fn add_flag(&mut self, value: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         let state = form::input_state("--s3-sign-accept-encoding=false", window, cx);
         if let Some(value) = value {
-            form::set(&state, value, window, cx);
+            form::set_value(&state, value, window, cx);
         }
         self.flags.push(state);
         cx.notify();
@@ -304,7 +303,7 @@ impl HandleDestinations {
                         window.close_dialog(cx);
                     }
                     Err(err) => {
-                        let message = form::error_message(&err);
+                        let message = api::error_message(&err);
                         sonner::error(
                             format!("Error {} the Destination", if editing { "Updating" } else { "Creating" }),
                             cx,
@@ -354,7 +353,7 @@ impl HandleDestinations {
                     }
                     Err(err) => {
                         sonner::error("Error connecting to provider", cx);
-                        this.error = Some(form::error_message(&err).into());
+                        this.error = Some(api::error_message(&err).into());
                     }
                 }
                 cx.notify();
@@ -369,8 +368,8 @@ impl HandleDestinations {
     }
 
     fn text_field(&self, key: &str, label: &'static str, state: &Entity<InputState>) -> Div {
-        form::item(
-            Some(form::label(label).into_any_element()),
+        form::field(
+            form::label(label),
             form::input(state),
             None,
             self.error(key),
@@ -452,7 +451,7 @@ impl HandleDestinations {
                     Button::new("generate-encryption-key")
                         .variant(Variant::Secondary)
                         .on_click(cx.listener(|this, _, window, cx| {
-                            form::set(&this.encryption_key, generate_key(), window, cx);
+                            form::set_value(&this.encryption_key, generate_key(), window, cx);
                             this.errors.remove("encryptionKey");
                             cx.notify();
                         }))
@@ -558,8 +557,8 @@ impl Render for HandleDestinations {
                         .child(form::description(
                             "Select a server to test the destination. If you don't have a server choose the default one.",
                         ))
-                        .child(form::item(
-                            Some(form::label("Server (Optional)").into_any_element()),
+                        .child(form::field(
+                            form::label("Server (Optional)"),
                             self.server.clone(),
                             None,
                             None,
@@ -585,8 +584,8 @@ impl Render for HandleDestinations {
             .pr_1()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
             .child(self.text_field("name", "Name", &self.name))
-            .child(form::item(
-                Some(form::label("Provider").into_any_element()),
+            .child(form::field(
+                form::label("Provider"),
                 self.provider.clone(),
                 None,
                 self.error("provider"),

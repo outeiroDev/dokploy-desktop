@@ -13,9 +13,9 @@ use super::swarm_forms::{
     stop_grace_period_form::StopGracePeriodForm, update_config_form,
 };
 use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
+use crate::components::ui::dialog;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::{color, radius};
 
@@ -109,7 +109,7 @@ pub fn open(service: Entity<ServiceData>, window: &mut Window, cx: &mut App) {
     window.open_dialog(cx, move |dialog, window, _| {
         dialog
             .w(px(1152.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Swarm Settings",
                 Some("Configure swarm settings for your service.".into()),
             ))

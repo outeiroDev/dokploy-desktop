@@ -8,15 +8,13 @@ use gpui_kit::*;
 
 use super::Query;
 use super::section_header::{error_state, loading_state, section_header};
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::ui::{self, bordered};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
-use crate::components::ui::badge;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::select::{Select, SelectEvent};
 use crate::components::ui::table::{self, Column};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{badge, form, sonner, switch};
 use crate::globals::color;
 
 const KEY_COLUMNS: [Column; 4] = [Column::flex(0.8), Column::flex(2.4), Column::flex(1.4), Column::flex(0.8).right()];
@@ -37,7 +35,7 @@ impl SshTab {
     pub fn new(server_id: String, can_edit: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let permit_root_login = cx.new(|_| Select::new("prohibit-password", 224.));
         let max_auth_tries = form::input_state("", window, cx);
-        form::set_input(&max_auth_tries, "3", window, cx);
+        form::set_value(&max_auth_tries, "3", window, cx);
         let subs = vec![
             cx.subscribe(&permit_root_login, |_, _, _: &SelectEvent, cx| cx.notify()),
             cx.subscribe(&max_auth_tries, |_, _, _: &InputEvent, cx| cx.notify()),
@@ -90,7 +88,7 @@ impl SshTab {
             sel.set_options(options, cx);
             sel.set_value(value, cx);
         });
-        form::set_input(&self.max_auth_tries, s.max_auth_tries.to_string(), window, cx);
+        form::set_value(&self.max_auth_tries, s.max_auth_tries.to_string(), window, cx);
     }
 
     fn current(&self, cx: &App) -> (SshSettings, bool) {
@@ -237,7 +235,7 @@ impl Render for SshTab {
                 div()
                     .w(px(224.))
                     .flex_shrink_0()
-                    .child(form::text_input(&self.max_auth_tries).disabled(!can_edit)),
+                    .child(form::input(&self.max_auth_tries).disabled(!can_edit)),
             ))
             .child({
                 let this = this.clone();

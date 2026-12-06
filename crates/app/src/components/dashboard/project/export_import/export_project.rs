@@ -12,10 +12,9 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::*;
 
 use super::passphrase_fields::{is_valid, passphrase_fields};
-use crate::components::dashboard::project::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -47,10 +46,11 @@ pub fn open(project: &Project, window: &mut Window, cx: &mut App) {
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(672.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Export project",
                 Some(
-                    "Download the configuration of the selected services as an encrypted file you can import into another Dokploy instance.",
+                    "Download the configuration of the selected services as an encrypted file you can import into another Dokploy instance."
+                        .into(),
                 ),
             ))
             .child(
@@ -124,7 +124,7 @@ impl ExportProject {
                         None => Ok(false),
                     }
                 }
-                Err(err) => Err(form::error_message(&err)),
+                Err(err) => Err(api::error_message(&err)),
             };
             this.update_in(cx, |this, window, cx| {
                 this.pending = false;

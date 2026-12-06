@@ -7,12 +7,13 @@ use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, Textar
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::form::{self, FormSelect, HasServerChoice, SelectOption, ServerChoice};
+use crate::components::dashboard::project::server_choice::{self, HasServerChoice, ServerChoice};
 use crate::components::dashboard::projects::handle_project::OnSaved;
+use crate::components::dashboard::shared::form_select::{FormSelect, SelectOption};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
-use crate::utils::api;
+use crate::components::ui::{dialog, form, sonner};
+use crate::utils::{api, schema, slug};
 
 pub struct AddCompose {
     environment_id: String,
@@ -37,7 +38,7 @@ pub fn open(environment_id: String, project_name: String, on_created: OnSaved, w
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(576.))
-            .title(form::dialog_title("Create Compose", Some("Assign a name and description to your compose")))
+            .title(dialog::header("Create Compose", Some("Assign a name and description to your compose".into())))
             .child(view.clone())
     });
 }
@@ -52,7 +53,7 @@ impl HasServerChoice for AddCompose {
 
 impl AddCompose {
     fn new(environment_id: String, project_name: &str, on_created: OnSaved, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let slug = form::slugify(project_name);
+        let slug = slug::slugify(project_name);
         let name = cx.new(|cx| InputState::new(window, cx).placeholder("Frontend"));
         let app_name = cx.new(|cx| InputState::new(window, cx).placeholder("my-app").default_value(format!("{slug}-")));
         let description = cx.new(|cx| TextareaState::new(window, cx).placeholder("Description of your service...").rows(3));
@@ -69,7 +70,7 @@ impl AddCompose {
         // Ao escribir o nome, `appName = <slug do proxecto>-<slug do nome>`.
         let subs = vec![cx.subscribe_in(&name, window, |this: &mut Self, input, e: &InputEvent, window, cx| {
             if matches!(e, InputEvent::Change) {
-                let value = format!("{}-{}", this.slug, form::slugify(&input.read(cx).value()));
+                let value = format!("{}-{}", this.slug, slug::slugify(&input.read(cx).value()));
                 this.app_name.update(cx, |s, cx| s.set_value(value, window, cx));
             }
         })];
@@ -105,7 +106,7 @@ impl AddCompose {
         if name.is_empty() {
             self.errors.push(("name", "Name is required".into()));
         }
-        if let Err(e) = form::validate_app_name(&app_name) {
+        if let Err(e) = schema::validate_app_name(&app_name) {
             self.errors.push(("appName", e.into()));
         }
         if !self.errors.is_empty() {
@@ -118,7 +119,7 @@ impl AddCompose {
             environment_id: self.environment_id.clone(),
             compose_type: self.compose_type.read(cx).value().to_string(),
             app_name,
-            server_id: form::server_id(&self.server, cx),
+            server_id: server_choice::server_id(&self.server, cx),
         };
         self.pending = true;
         self.error = None;
@@ -155,7 +156,7 @@ impl Render for AddCompose {
             .flex_col()
             .gap_4()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::field(form::label("Name"), Input::new(&self.name).h_10(), self.error_for("name")))
+            .child(form::field(form::label("Name"), Input::new(&self.name).h_10(), None, self.error_for("name")))
             .when(self.has_servers, |el| {
                 el.child(form::field(
                     form::label_with_help(
@@ -165,13 +166,15 @@ impl Render for AddCompose {
                     ),
                     self.server.clone(),
                     None,
+                    None,
                 ))
             })
-            .child(form::field(form::label("App Name"), Input::new(&self.app_name).h_10(), self.error_for("appName")))
-            .child(form::field(form::label("Compose Type"), self.compose_type.clone(), None))
+            .child(form::field(form::label("App Name"), Input::new(&self.app_name).h_10(), None, self.error_for("appName")))
+            .child(form::field(form::label("Compose Type"), self.compose_type.clone(), None, None))
             .child(form::field(
                 form::label("Description"),
                 Textarea::new(&self.description).min_h(px(80.)),
+                None,
                 None,
             ))
             .child(

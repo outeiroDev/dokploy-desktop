@@ -7,9 +7,9 @@ use dokploy_api::schema::docker::Network;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form;
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
 use crate::components::dashboard::networks::network_picker::{self, NetworkPicker};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Size, Variant};
@@ -180,7 +180,7 @@ impl AssignComposeNetworks {
                         compose_query::refetch(&this.query, cx);
                     }
                     Err(err) => {
-                        dialog_action::error(window, cx, "Error updating networks", form::error_message(&err));
+                        dialog_action::error(window, cx, "Error updating networks", api::error_message(&err));
                     }
                 }
                 cx.notify();
@@ -352,7 +352,7 @@ impl Render for AssignComposeNetworks {
                 .into_any_element()
         };
 
-        form::card()
+        layout::card()
             .child(
                 card::card_header()
                     .flex_row()

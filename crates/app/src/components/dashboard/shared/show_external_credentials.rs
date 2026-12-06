@@ -10,10 +10,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::database::{self, DatabaseStore};
-use super::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
+use crate::components::shared::toggle_visibility_input::toggle_visibility_input;
 use crate::components::ui::button::Button;
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::color;
 use crate::router::{self, Route, Settings};
 use crate::utils::api;
@@ -120,7 +120,7 @@ impl ShowExternalCredentials {
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
-        let parsed = [&self.port, &self.grpc_port, &self.admin_port].map(|s| form::parse_port(&form::value(s, cx)));
+        let parsed = [&self.port, &self.grpc_port, &self.admin_port].map(|s| parse_port(&form::value(s, cx)));
         self.errors = parsed.map(|p| p.err());
         if self.errors.iter().any(Option::is_some) {
             cx.notify();
@@ -171,7 +171,7 @@ impl ShowExternalCredentials {
     }
 
     fn secret(&self, key: &'static str, value: String, cx: &mut Context<Self>) -> Div {
-        form::toggle_visibility_input(
+        toggle_visibility_input(
             key,
             value,
             self.visible.contains(key),
@@ -185,7 +185,7 @@ impl ShowExternalCredentials {
     }
 
     fn port_field(&self, label: &'static str, state: &Entity<InputState>, error: Option<&'static str>) -> Div {
-        form::item(form::label(label), form::input(state), None, error.map(Into::into))
+        form::field(form::label(label), form::input(state), None, error.map(Into::into))
     }
 }
 
@@ -280,5 +280,31 @@ impl Render for ShowExternalCredentials {
                 )
                 .child(card::card_content().flex().w_full().flex_col().gap_4().children(warning).child(form_el)),
         )
+    }
+}
+
+/// `z.preprocess(parseInt).number().gte(0).lte(65535).nullable()` dos portos externos:
+/// baleiro ou non numérico → `None`; fóra de rango → erro.
+pub fn parse_port(raw: &str) -> Result<Option<u16>, &'static str> {
+    let digits: String = raw.trim().chars().take_while(|c| c.is_ascii_digit() || *c == '-').collect();
+    match digits.parse::<i64>() {
+        Err(_) => Ok(None),
+        Ok(n) if (0..=65535).contains(&n) => Ok(Some(n as u16)),
+        Ok(_) => Err("Range must be 0 - 65535"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_port;
+
+    #[test]
+    fn ports_like_zod() {
+        assert_eq!(parse_port(""), Ok(None));
+        assert_eq!(parse_port("abc"), Ok(None));
+        assert_eq!(parse_port("5432"), Ok(Some(5432)));
+        assert_eq!(parse_port("5432abc"), Ok(Some(5432)));
+        assert_eq!(parse_port("70000"), Err("Range must be 0 - 65535"));
+        assert_eq!(parse_port("-1"), Err("Range must be 0 - 65535"));
     }
 }

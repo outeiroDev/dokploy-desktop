@@ -13,4 +13,5 @@ pub mod skipped_domains_toast;
 pub mod status_tooltip;
 pub mod tag_badge;
 pub mod tag_selector;
+pub mod toggle_visibility_input;
 pub mod update_database_password;

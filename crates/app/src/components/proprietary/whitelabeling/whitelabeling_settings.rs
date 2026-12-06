@@ -12,13 +12,12 @@ use gpui_kit::*;
 use regex::Regex;
 
 use super::whitelabeling_preview::{PreviewConfig, WhitelabelingPreview};
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::ui;
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::switch::switch;
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -280,7 +279,7 @@ impl WhitelabelingSettings {
     fn reset_form(&mut self, config: &WhitelabelingConfig, window: &mut Window, cx: &mut Context<Self>) {
         let values = from_config(config);
         for (name, state) in &self.inputs {
-            form::set_input(state, values.get(name).cloned().unwrap_or_default(), window, cx);
+            form::set_value(state, values.get(name).cloned().unwrap_or_default(), window, cx);
         }
         let set_area = |state: &Entity<TextareaState>, v: String, window: &mut Window, cx: &mut Context<Self>| {
             state.update(cx, |s, cx| s.set_value(v, window, cx));
@@ -377,7 +376,7 @@ impl WhitelabelingSettings {
     fn input_field(&self, f: &Field) -> Div {
         form::item()
             .child(form::label(f.label))
-            .child(form::text_input(&self.inputs[f.name]))
+            .child(form::input(&self.inputs[f.name]))
             .when_some(f.description, |el, d| el.child(form::description(d)))
             .when_some(self.error_for(f.name), |el, e| el.child(form::message(e)))
     }

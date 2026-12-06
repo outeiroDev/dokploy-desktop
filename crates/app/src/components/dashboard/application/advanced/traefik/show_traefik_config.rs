@@ -10,10 +10,10 @@ use gpui_kit::*;
 
 use super::update_traefik_config;
 use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form;
+use crate::components::dashboard::shared::layout;
 use crate::components::ui::button::Button;
 use crate::components::ui::card;
-use crate::components::ui::icon::Lucide;
+use crate::components::ui::icon::{Lucide, spinner};
 use crate::globals::{color, radius};
 use crate::utils::{api, session};
 
@@ -88,9 +88,9 @@ impl Render for ShowTraefikConfig {
                 .text_base()
                 .text_color(color::muted_foreground())
                 .child("Loading...")
-                .child(form::spinner(px(24.)))
+                .child(spinner(px(24.)))
                 .into_any_element(),
-            Some(None) => form::empty_state(Lucide::File, "No traefik config detected", None).into_any_element(),
+            Some(None) => layout::empty_state(Lucide::File, "No traefik config detected", None).into_any_element(),
             Some(Some(config)) => {
                 let lines = config.lines().count().max(1) as f32;
                 let height = (lines * 20. + 16.).clamp(160., 560.);
@@ -131,8 +131,8 @@ impl Render for ShowTraefikConfig {
                     .into_any_element()
             }
         };
-        form::card()
-            .child(card::card_header().flex_row().justify_between().child(form::header_text(
+        layout::card()
+            .child(card::card_header().flex_row().justify_between().child(layout::header_text(
                 "Traefik",
                 "Modify the traefik config, in rare cases you may need to add specific config, be careful because modifying incorrectly can break traefik and your application",
             )))

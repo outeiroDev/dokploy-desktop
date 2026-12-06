@@ -5,15 +5,16 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
-use super::form::{self, FormSelect, FormSelectEvent, OnError, SelectOption};
 use super::{ServiceData, reload, update_service};
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::{card, form};
 use crate::globals::color;
 use crate::router::{self, Route, Settings};
-use crate::utils::api;
+use crate::utils::api::{self, OnError};
 
 pub struct ShowBuildServer {
     service: Entity<ServiceData>,
@@ -35,13 +36,13 @@ impl ShowBuildServer {
             cx.observe_in(&service, window, |this, _, _, cx| this.reset(cx)),
             // "If setting to "none", also reset build registry to "none"" (e viceversa).
             cx.subscribe(&build_server, |this, select, _: &FormSelectEvent, cx| {
-                if select.read(cx).value() == Some("none") {
-                    this.build_registry.update(cx, |s, cx| s.set_value(Some("none"), cx));
+                if select.read(cx).selected() == Some("none") {
+                    this.build_registry.update(cx, |s, cx| s.set_value("none", cx));
                 }
             }),
             cx.subscribe(&build_registry, |this, select, _: &FormSelectEvent, cx| {
-                if select.read(cx).value() == Some("none") {
-                    this.build_server.update(cx, |s, cx| s.set_value(Some("none"), cx));
+                if select.read(cx).selected() == Some("none") {
+                    this.build_server.update(cx, |s, cx| s.set_value("none", cx));
                 }
             }),
         ];
@@ -60,7 +61,7 @@ impl ShowBuildServer {
                 let label = format!("Build Servers ({})", servers.len());
                 this.build_server.update(cx, |s, cx| {
                     s.set_options(options, cx);
-                    s.set_group_label(Some(label.into()), cx);
+                    s.set_footer(Some(label.into()), cx);
                 });
                 let mut options = none();
                 options.extend(registries.iter().map(|r| {
@@ -70,7 +71,7 @@ impl ShowBuildServer {
                 let label = format!("Registries ({})", registries.len());
                 this.build_registry.update(cx, |s, cx| {
                     s.set_options(options, cx);
-                    s.set_group_label(Some(label.into()), cx);
+                    s.set_footer(Some(label.into()), cx);
                 });
                 this.registries = Some(registries.len());
                 cx.notify();
@@ -99,14 +100,14 @@ impl ShowBuildServer {
         }
         let get = |k: &str| service.field(k).and_then(Value::as_str).unwrap_or("none").to_string();
         let (server, registry) = (get("buildServerId"), get("buildRegistryId"));
-        self.build_server.update(cx, |s, cx| s.set_value(Some(&server), cx));
-        self.build_registry.update(cx, |s, cx| s.set_value(Some(&registry), cx));
+        self.build_server.update(cx, |s, cx| s.set_value(server.clone(), cx));
+        self.build_registry.update(cx, |s, cx| s.set_value(registry.clone(), cx));
         cx.notify();
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let pick = |s: &Entity<FormSelect>, cx: &App| {
-            s.read(cx).value().filter(|v| !v.is_empty() && *v != "none").map(str::to_string)
+            s.read(cx).selected().filter(|v| !v.is_empty() && *v != "none").map(str::to_string)
         };
         let (server, registry) = (pick(&self.build_server, cx), pick(&self.build_registry, cx));
         if server.is_some() != registry.is_some() {
@@ -123,7 +124,7 @@ impl ShowBuildServer {
         self.pending = true;
         cx.notify();
         let request = update_service(&self.service, fields, cx);
-        form::mutate(
+        api::mutate(
             request,
             "Build Server Settings Updated",
             OnError::Toast("Error updating build server settings"),
@@ -142,7 +143,7 @@ impl ShowBuildServer {
 impl Render for ShowBuildServer {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let no_registries = self.registries.is_none_or(|n| n == 0);
-        form::card()
+        layout::card()
             .child(
                 card::card_header().child(
                     div()
@@ -151,7 +152,7 @@ impl Render for ShowBuildServer {
                         .items_center()
                         .gap_2()
                         .child(icon(Lucide::Server).size_6().text_color(color::muted_foreground()))
-                        .child(form::header_text(
+                        .child(layout::header_text(
                             "Build Server",
                             "Configure a dedicated server for building your application.",
                         )),
@@ -168,7 +169,7 @@ impl Render for ShowBuildServer {
                     ))
                     .child(alert_block(
                         AlertType::Info,
-                        form::rich(&[
+                        layout::rich(&[
                             ("📊 ", false),
                             ("Important:", true),
                             (
@@ -183,7 +184,7 @@ impl Render for ShowBuildServer {
                     ))
                     .child(alert_block(
                         AlertType::Info,
-                        form::rich(&[
+                        layout::rich(&[
                             ("Note:", true),
                             (
                                 " Build Server and Build Registry must be configured together. You can either select both or set both to None.",
@@ -212,14 +213,14 @@ impl Render for ShowBuildServer {
                                 .child("\u{a0}to add a registry."),
                         ))
                     })
-                    .child(form::item(
-                        Some(form::label("Build Server").into_any_element()),
+                    .child(form::field(
+                        form::label("Build Server"),
                         self.build_server.clone(),
                         Some("Select a build server to handle the build process for this application."),
                         self.error.clone(),
                     ))
-                    .child(form::item(
-                        Some(form::label("Build Registry").into_any_element()),
+                    .child(form::field(
+                        form::label("Build Registry"),
                         self.build_registry.clone(),
                         Some("Select a registry to store the built images from the build server."),
                         None,

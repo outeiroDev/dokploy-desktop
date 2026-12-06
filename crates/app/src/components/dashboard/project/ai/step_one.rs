@@ -6,9 +6,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::template_generator::TemplateGenerator;
-use crate::components::dashboard::project::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
+use crate::components::ui::form;
 use crate::router::{self, Route, Settings};
 
 const EXAMPLES: [&str; 5] = [
@@ -67,7 +67,7 @@ impl TemplateGenerator {
             .flex()
             .flex_col()
             .gap_4()
-            .child(form::field(form::label("Select AI Provider"), self.provider.clone(), None))
+            .child(form::field(form::label("Select AI Provider"), self.provider.clone(), None, None))
             .when(has_provider, |el| {
                 el.child(
                     div()
@@ -79,17 +79,20 @@ impl TemplateGenerator {
                             form::label("Describe your template needs"),
                             Textarea::new(&self.user_input).min_h(px(100.)),
                             None,
+                            None,
                         ))
                         .when(self.has_servers, |el| {
                             el.child(form::field(
                                 form::label("Select the server where you want to deploy (optional)"),
                                 self.server.clone(),
                                 None,
+                                None,
                             ))
                         })
                         .child(form::field(
                             form::label("Examples:"),
                             div().flex().flex_wrap().gap_2().children(examples),
+                            None,
                             None,
                         )),
                 )

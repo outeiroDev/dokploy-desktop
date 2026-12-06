@@ -8,13 +8,13 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form;
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
 use crate::router::{self, Route};
 use crate::utils::{api, session};
@@ -86,7 +86,7 @@ impl Render for FreshVolumes {
         }
         let pending = *self.pending.read(cx);
         // `<Card className="bg-background border-destructive/50">`
-        form::card()
+        layout::card()
             .border_color(color::alpha(color::destructive(), 0.5))
             .child(
                 card::card_header().child(
@@ -290,7 +290,7 @@ impl Render for Confirm {
                 ))
             })
             .child(
-                form::footer()
+                layout::footer()
                     .child(
                         Button::new("fresh-volumes-cancel")
                             .variant(Variant::Secondary)

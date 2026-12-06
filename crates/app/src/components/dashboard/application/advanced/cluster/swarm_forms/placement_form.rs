@@ -5,8 +5,10 @@ use gpui_kit::*;
 use serde_json::{Map, Value, json};
 
 use super::{actions, add_button, remove_button, save};
-use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form::{self, InputList, OnError};
+use crate::components::dashboard::application::advanced::input_list::InputList;
+use crate::components::dashboard::application::advanced::{ServiceData, json_number_text, parse_number};
+use crate::components::ui::form;
+use crate::utils::api::OnError;
 
 pub struct PlacementForm {
     service: Entity<ServiceData>,
@@ -47,8 +49,8 @@ impl PlacementForm {
     fn push_platform(&mut self, arch: &str, os: &str, window: &mut Window, cx: &mut Context<Self>) {
         let a = form::input_state("amd64", window, cx);
         let o = form::input_state("linux", window, cx);
-        form::set(&a, arch.to_string(), window, cx);
-        form::set(&o, os.to_string(), window, cx);
+        form::set_value(&a, arch.to_string(), window, cx);
+        form::set_value(&o, os.to_string(), window, cx);
         self.platforms.push((a, o));
     }
 
@@ -69,7 +71,7 @@ impl PlacementForm {
             })
             .unwrap_or_default();
         self.preferences.reset(&prefs, window, cx);
-        form::set(&self.max_replicas, form::json_number_text(get("MaxReplicas")), window, cx);
+        form::set_value(&self.max_replicas, json_number_text(get("MaxReplicas")), window, cx);
         let platforms: Vec<(String, String)> = get("Platforms")
             .and_then(Value::as_array)
             .map(|a| {
@@ -88,7 +90,7 @@ impl PlacementForm {
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let max_replicas = match form::parse_number(&form::value(&self.max_replicas, cx)) {
+        let max_replicas = match parse_number(&form::value(&self.max_replicas, cx)) {
             Ok(n) => n,
             Err(e) => {
                 self.max_replicas_error = Some(e);
@@ -233,7 +235,7 @@ impl Render for PlacementForm {
                 |this, window, cx| this.preferences.push("", window, cx),
                 cx,
             ))
-            .child(form::item_described(
+            .child(form::field_described(
                 "Max Replicas",
                 "Maximum number of replicas per node",
                 form::input(&self.max_replicas),

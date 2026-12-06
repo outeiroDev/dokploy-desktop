@@ -7,13 +7,13 @@ use gpui_kit::*;
 
 use super::edit_patch_dialog;
 use super::patch_editor::PatchEditor;
-use crate::components::dashboard::application::advanced::form::{self, OnError};
+use crate::components::dashboard::shared::layout;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
-use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::icon::{Lucide, icon, spinner};
 use crate::components::ui::{card, sonner, switch, table};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::api::{self, OnError};
 
 /// Servizo dono dos patches: `id` + `type` (`"application"` | `"compose"`).
 #[derive(Clone)]
@@ -76,7 +76,7 @@ impl ShowPatches {
                         this.editor = Some(cx.new(|cx| PatchEditor::new(target, repo_path, parent, window, cx)));
                     }
                     Err(err) => {
-                        sonner::error(form::error_message(&err), cx);
+                        sonner::error(api::error_message(&err), cx);
                     }
                 }
                 cx.notify();
@@ -95,7 +95,7 @@ impl ShowPatches {
 
     fn toggle(&mut self, patch_id: String, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {
         let request = api::call(cx, move |c| async move { patch::toggle_enabled(&c, &patch_id, enabled).await });
-        form::mutate(request, "Patch updated", OnError::Message, window, cx, |this, ok, _, cx| {
+        api::mutate(request, "Patch updated", OnError::Message, window, cx, |this, ok, _, cx| {
             if ok {
                 this.reload(cx);
             }
@@ -104,7 +104,7 @@ impl ShowPatches {
 
     fn delete(&mut self, patch_id: String, window: &mut Window, cx: &mut Context<Self>) {
         let request = api::call(cx, move |c| async move { patch::delete(&c, &patch_id).await });
-        form::mutate(request, "Patch deleted", OnError::Message, window, cx, |this, ok, _, cx| {
+        api::mutate(request, "Patch deleted", OnError::Message, window, cx, |this, ok, _, cx| {
             if ok {
                 this.reload(cx);
             }
@@ -213,7 +213,7 @@ impl Render for ShowPatches {
                 .items_center()
                 .justify_center()
                 .py_8()
-                .child(form::spinner(px(24.))),
+                .child(spinner(px(24.))),
             Some(list) if list.is_empty() => div()
                 .flex()
                 .flex_col()
@@ -259,13 +259,13 @@ impl Render for ShowPatches {
             .items_center()
             .justify_between()
             .gap_4()
-            .child(form::header_text(
+            .child(layout::header_text(
                 "Patches",
                 "Apply code patches to your repository during build. Patches are applied after cloning the repository and before building.",
             ));
         if has_patches {
             header = header.child(self.create_button("create-patch", cx));
         }
-        wrapper.child(form::card().child(header).child(card::card_content().child(body)))
+        wrapper.child(layout::card().child(header).child(card::card_content().child(body)))
     }
 }

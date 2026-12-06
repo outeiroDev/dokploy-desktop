@@ -12,13 +12,13 @@ use serde_json::json;
 
 use super::repo_provider_form::{Owner, valid_branch};
 use crate::components::dashboard::application::application_query;
+use crate::components::dashboard::application::list_input::ListInput;
 use crate::components::dashboard::compose::compose_query;
-use crate::components::dashboard::application::form::{self, ListInput};
 use crate::components::icons::data_tools_icons;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::select::Select;
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{form, sonner, switch, tooltip};
 use crate::globals::color;
 use crate::router::{self, Route, Settings};
 use crate::utils::api;
@@ -150,18 +150,18 @@ impl SaveGitProvider {
             cx.notify();
         });
         self.set_key_options(&keys, cx);
-        form::set_input(&self.branch, data.branch.unwrap_or_default(), window, cx);
-        form::set_input(&self.build_path, data.path, window, cx);
-        form::set_input(&self.repository_url, data.url.unwrap_or_default(), window, cx);
+        form::set_value(&self.branch, data.branch.unwrap_or_default(), window, cx);
+        form::set_value(&self.build_path, data.path, window, cx);
+        form::set_value(&self.repository_url, data.url.unwrap_or_default(), window, cx);
         self.watch_paths.update(cx, |w, cx| w.set_items(data.watch_paths, cx));
         self.enable_submodules = data.enable_submodules;
         cx.notify();
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
-        let url = form::input_value(&self.repository_url, cx);
-        let branch = form::input_value(&self.branch, cx);
-        let build_path = form::input_value(&self.build_path, cx);
+        let url = form::value_trimmed(&self.repository_url, cx);
+        let branch = form::value_trimmed(&self.branch, cx);
+        let build_path = form::value_trimmed(&self.build_path, cx);
         let mut errors = Vec::new();
         if url.is_empty() {
             errors.push(("repositoryURL", "Repository URL is required"));
@@ -289,7 +289,7 @@ impl Render for SaveGitProvider {
                                         )
                                     }),
                             )
-                            .child(form::text_input(&self.repository_url))
+                            .child(form::input(&self.repository_url))
                             .when_some(self.error("repositoryURL"), |el, e| el.child(form::message(e))),
                     )
                     .when(has_keys, |el| {
@@ -336,7 +336,7 @@ impl Render for SaveGitProvider {
             )
             .child(
                 form::item()
-                    .child(div().flex().items_center().gap_2().child(form::label("Watch Paths")).child(form::help(
+                    .child(div().flex().items_center().gap_2().child(form::label("Watch Paths")).child(tooltip::help(
                         "git-watch-paths-help",
                         "Add paths to watch for changes. When files in these paths change, a new deployment will be triggered. This will work only when manual webhook is setup.",
                     )))

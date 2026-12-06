@@ -16,12 +16,11 @@ use gpui_kit::*;
 use serde_json::{Map, Value};
 
 use crate::components::dashboard::application::domains::compose_services::api_message;
-use crate::components::dashboard::application::form;
 use crate::components::icons::notification_icons::notification_icon;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon, trash_2};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::{Callback, api, session};
 
@@ -839,7 +838,7 @@ impl HandleNotifications {
             (Kind::Text | Kind::Password | Kind::Number { .. }, Some(Slot::Input(state))) => form::item()
                 .when(f.half, |el| el.flex_1())
                 .child(form::label(f.label))
-                .child(form::text_input(state))
+                .child(form::input(state))
                 .when_some(f.description, |el, d| el.child(form::description(d)))
                 .when_some(self.error(f.key), |el, e| el.child(form::message(e)))
                 .into_any_element(),
@@ -867,7 +866,7 @@ impl HandleNotifications {
                         .child(
                             form::item()
                                 .flex_1()
-                                .child(form::text_input(state))
+                                .child(form::input(state))
                                 .when_some(self.error(&format!("{id}.{i}")), |el, e| el.child(form::message(e))),
                         )
                         .child(
@@ -925,8 +924,8 @@ impl HandleNotifications {
                         .border_color(color::border())
                         .bg(color::alpha(color::muted(), 0.5))
                         // `flex-1` / `flex-2`
-                        .child(div().w(relative(1. / 3.)).child(form::text_input(key)))
-                        .child(div().flex_1().child(form::text_input(value)))
+                        .child(div().w(relative(1. / 3.)).child(form::input(key)))
+                        .child(div().flex_1().child(form::input(value)))
                         .child(
                             Button::new((SharedString::from(format!("{id}-remove")), i))
                                 .variant(Variant::Ghost)
@@ -1076,7 +1075,7 @@ impl Render for HandleNotifications {
                             .child(
                                 form::item()
                                     .child(form::label("Name"))
-                                    .child(form::text_input(&self.name))
+                                    .child(form::input(&self.name))
                                     .when_some(self.error("name"), |el, e| el.child(form::message(e))),
                             )
                             .children(self.render_fields(cx)),

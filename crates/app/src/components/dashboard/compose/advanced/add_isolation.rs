@@ -8,14 +8,14 @@ use gpui_kit::component::input::{Editor, EditorState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form;
-use crate::components::dashboard::application::form::switch_row;
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Variant};
+use crate::components::ui::form::switch_row;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, dialog, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -102,7 +102,7 @@ impl IsolatedDeploymentTab {
         window.open_dialog(cx, move |dialog, _, _| {
             dialog
                 .w(px(1152.))
-                .title(form::dialog_title(
+                .title(dialog::header(
                     "Isolated Deployment Preview",
                     Some("Preview of the compose file with isolated deployment configuration".into()),
                 ))
@@ -126,7 +126,7 @@ impl IsolatedDeploymentTab {
                         });
                     }
                     Err(err) => {
-                        this.error = Some(form::error_message(&err));
+                        this.error = Some(api::error_message(&err));
                         sonner::error("Error generating preview", cx);
                         window.close_dialog(cx);
                     }
@@ -200,9 +200,9 @@ impl Render for IsolatedDeploymentTab {
                     ),
             );
 
-        form::card()
+        layout::card()
             .child(
-                card::card_header().child(form::header_text(
+                card::card_header().child(layout::header_text(
                     div()
                         .flex()
                         .items_center()
@@ -249,7 +249,7 @@ impl Render for IsolatedDeploymentTab {
                             )),
                         )
                         .child(
-                            form::footer().child(
+                            layout::footer().child(
                                 Button::new("save-isolated-deployment")
                                     .loading(self.submitting)
                                     .on_click(cx.listener(|this, _, _, cx| this.submit(cx)))
@@ -257,7 +257,7 @@ impl Render for IsolatedDeploymentTab {
                             ),
                         )
                         .child(
-                            form::footer().child(
+                            layout::footer().child(
                                 Button::new("preview-isolated-deployment")
                                     .variant(Variant::Secondary)
                                     .loading(self.preview_loading)

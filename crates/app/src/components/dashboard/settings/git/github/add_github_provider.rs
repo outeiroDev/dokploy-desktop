@@ -16,10 +16,9 @@ use serde_json::json;
 
 use super::{DEFAULT_GITHUB_URL, resolve_github_base_url};
 use crate::components::dashboard::settings::git::dialog;
-use crate::components::dashboard::shared::form;
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
 use crate::components::ui::switch::switch;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::{api, session};
 

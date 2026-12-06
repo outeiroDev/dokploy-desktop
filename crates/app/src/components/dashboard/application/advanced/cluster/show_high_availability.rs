@@ -8,15 +8,15 @@ use dokploy_api::schema::high_availability::{HighAvailabilityReplicas, HighAvail
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::{self, OnError};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
-use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{card, switch};
+use crate::components::ui::icon::{Lucide, icon, spinner};
+use crate::components::ui::{card, form, switch};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::api::{self, OnError};
 
 pub struct ShowHighAvailability {
     service: Entity<ServiceData>,
@@ -121,7 +121,7 @@ impl ShowHighAvailability {
         } else {
             "High availability disabled. Redeploy to apply it."
         };
-        form::mutate(request, success, OnError::Message, window, cx, |this, ok, _, cx| {
+        api::mutate(request, success, OnError::Message, window, cx, |this, ok, _, cx| {
             this.pending = false;
             if ok {
                 this.workers_only_draft = None;
@@ -136,7 +136,7 @@ impl ShowHighAvailability {
         cx.notify();
         let id = self.id(cx);
         let request = api::call(cx, move |c| async move { application::rebalance_high_availability(&c, &id).await });
-        form::mutate(
+        api::mutate(
             request,
             "Rebalancing replicas, one at a time.",
             OnError::Message,
@@ -170,7 +170,7 @@ fn loading(label: &'static str) -> Div {
         .gap_2()
         .text_sm()
         .text_color(color::muted_foreground())
-        .child(form::spinner(px(16.)))
+        .child(spinner(px(16.)))
         .child(label)
 }
 
@@ -341,7 +341,7 @@ impl Render for ShowHighAvailability {
                 ))
         });
 
-        form::card()
+        layout::card()
             .child(
                 card::card_header()
                     .flex_row()

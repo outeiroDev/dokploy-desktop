@@ -11,15 +11,14 @@ use gpui_kit::component::input::{InputState, Textarea, TextareaState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::OnChange;
 use super::connect_server::{self, ConnectServer, ConnectSession};
+use super::OnChange;
 use super::setup_server::{self, SetupTab};
 use super::ui::{self, fetch};
-use crate::components::dashboard::application::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::select::{Select, SelectEvent};
-use crate::components::ui::{sonner, tabs};
+use crate::components::ui::{form, sonner, tabs};
 use crate::globals::color;
 use crate::router::{self, Route, Settings};
 use crate::utils::session;
@@ -119,8 +118,8 @@ impl HandleServers {
         let ip_address = form::input_state("192.168.1.100", window, cx);
         let port = form::input_state("22", window, cx);
         let username = form::input_state("root", window, cx);
-        form::set_input(&port, "22", window, cx);
-        form::set_input(&username, "root", window, cx);
+        form::set_value(&port, "22", window, cx);
+        form::set_value(&username, "root", window, cx);
 
         let subs = vec![cx.subscribe(&server_type, |_, _, _: &SelectEvent, cx| cx.notify())];
 
@@ -177,14 +176,14 @@ impl HandleServers {
 
     /// `form.reset({...data})`
     fn reset(&mut self, s: Server, window: &mut Window, cx: &mut Context<Self>) {
-        form::set_input(&self.name, s.name.clone(), window, cx);
+        form::set_value(&self.name, s.name.clone(), window, cx);
         let description = s.description.clone().unwrap_or_default();
         self.description.update(cx, |d, cx| d.set_value(description, window, cx));
-        form::set_input(&self.ip_address, s.ip_address.clone(), window, cx);
+        form::set_value(&self.ip_address, s.ip_address.clone(), window, cx);
         let port = if s.port == 0 { 22 } else { s.port };
-        form::set_input(&self.port, port.to_string(), window, cx);
+        form::set_value(&self.port, port.to_string(), window, cx);
         let username = if s.username.is_empty() { "root".to_string() } else { s.username.clone() };
-        form::set_input(&self.username, username, window, cx);
+        form::set_value(&self.username, username, window, cx);
         let server_type = if s.server_type.is_empty() { "deploy".to_string() } else { s.server_type.clone() };
         self.server_type.update(cx, |sel, cx| sel.set_value(server_type, cx));
         let ssh_key_id = s.ssh_key_id.clone().unwrap_or_default();
@@ -285,7 +284,7 @@ impl HandleServers {
             .child(
                 form::item()
                     .child(form::label("Name"))
-                    .child(form::text_input(&self.name))
+                    .child(form::input(&self.name))
                     .when_some(self.field_error("name"), |el, e| el.child(form::message(e))),
             )
             .child(
@@ -340,19 +339,19 @@ impl HandleServers {
                     .child(
                         form::item()
                             .child(form::label("IP Address"))
-                            .child(form::text_input(&self.ip_address).disabled(cloud))
+                            .child(form::input(&self.ip_address).disabled(cloud))
                             .when_some(self.field_error("ipAddress"), |el, e| el.child(form::message(e))),
                     )
                     .child(
                         form::item()
                             .child(form::label("Port"))
-                            .child(form::text_input(&self.port).disabled(cloud)),
+                            .child(form::input(&self.port).disabled(cloud)),
                     ),
             )
             .child(
                 form::item()
                     .child(form::label("Username"))
-                    .child(form::text_input(&self.username).disabled(cloud))
+                    .child(form::input(&self.username).disabled(cloud))
                     .child(form::description(
                         "Use \"root\" or a non-root user with passwordless sudo access.",
                     )),

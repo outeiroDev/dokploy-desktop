@@ -9,11 +9,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::ui;
-use crate::components::dashboard::application::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 

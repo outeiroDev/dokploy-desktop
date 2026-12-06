@@ -13,13 +13,12 @@ use serde_json::Value;
 use super::register_oidc_dialog::register_oidc_dialog;
 use super::register_saml_dialog::register_saml_dialog;
 use super::scim_dialog;
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::ui::{self, fetch};
 use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{self, Lucide, icon};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
 
 /// `parseOidcConfig` (detalles): `clientId` e `scopes`.
@@ -459,7 +458,7 @@ impl TrustedOrigins {
                 match result {
                     Ok(()) => {
                         sonner::success("Trusted origin added", None, cx);
-                        form::set_input(&this.new_origin, "", window, cx);
+                        form::set_value(&this.new_origin, "", window, cx);
                         this.refetch(cx);
                     }
                     Err(err) => {
@@ -498,7 +497,7 @@ impl TrustedOrigins {
 
     /// `handleStartEdit`
     fn start_edit(&mut self, origin: String, window: &mut Window, cx: &mut Context<Self>) {
-        form::set_input(&self.editing_value, origin.clone(), window, cx);
+        form::set_value(&self.editing_value, origin.clone(), window, cx);
         self.editing = Some(origin);
         // `autoFocus`
         let input = self.editing_value.clone();
@@ -525,7 +524,7 @@ impl TrustedOrigins {
                     Ok(()) => {
                         sonner::success("Trusted origin updated", None, cx);
                         this.editing = None;
-                        form::set_input(&this.editing_value, "", window, cx);
+                        form::set_value(&this.editing_value, "", window, cx);
                         this.refetch(cx);
                     }
                     Err(err) => {
@@ -554,7 +553,7 @@ impl TrustedOrigins {
         if self.editing.as_deref() == Some(origin) {
             let can_save = !self.editing_value.read(cx).value().trim().is_empty() && !self.is_updating;
             return row
-                .child(div().flex_1().child(form::text_input(&self.editing_value).font_family("monospace")))
+                .child(div().flex_1().child(form::input(&self.editing_value).font_family("monospace")))
                 .child(
                     Button::new("save-origin")
                         .size(Size::Sm)
@@ -569,7 +568,7 @@ impl TrustedOrigins {
                         .on_click(cx.listener(|this, _, window, cx| {
                             // `handleCancelEdit`
                             this.editing = None;
-                            form::set_input(&this.editing_value, "", window, cx);
+                            form::set_value(&this.editing_value, "", window, cx);
                             cx.notify();
                         }))
                         .child("Cancel"),
@@ -643,7 +642,7 @@ impl Render for TrustedOrigins {
                     div()
                         .flex()
                         .gap_2()
-                        .child(div().flex_1().child(form::text_input(&self.new_origin).font_family("monospace")))
+                        .child(div().flex_1().child(form::input(&self.new_origin).font_family("monospace")))
                         .child(
                             Button::new("add-origin")
                                 .size(Size::Sm)

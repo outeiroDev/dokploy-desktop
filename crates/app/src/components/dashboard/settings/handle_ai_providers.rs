@@ -10,10 +10,9 @@ use gpui_kit::*;
 
 use super::handle_ai::is_url;
 use crate::components::dashboard::settings::servers::ui;
-use crate::components::dashboard::shared::form;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{self, Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 

@@ -12,9 +12,8 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::settings::shell;
-use crate::components::dashboard::shared::form;
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::utils::api;
 
 pub type OnDone = Rc<dyn Fn(&mut Window, &mut App)>;

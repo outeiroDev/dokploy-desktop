@@ -44,7 +44,9 @@ Ao portar quedaron varias versións dalgunhas pezas. En código novo usa estas:
 
 | Peza                      | Usa                                                                        |
 | ------------------------- | -------------------------------------------------------------------------- |
-| Formulario                | `components/dashboard/shared/form.rs` (`label`, `description`, `message`, `item`) |
+| Formulario                | `components/ui/form.rs` (`item`, `label`, `description`, `message`, `field`; inputs: `input`, `input_state`, `value`, `set_value`, `copy_input`, `password_input`) |
+| Select nun formulario     | `components/dashboard/shared/form_select.rs` (`FormSelect`, a todo o ancho e por riba dos diálogos) |
+| Mutation con toast        | `utils::api::mutate` (+ `OnError`, `error_message`)                     |
 | Select                    | `components/ui/select.rs` (`Select` con estado ou `select(...)` sen estado, fóra de diálogos); dentro dun diálogo `components/dashboard/shared/select_field.rs` |
 | Combobox (select con busca) | `components/dashboard/shared/combobox.rs`                                |
 | Táboa                     | `components/ui/table.rs` (`Column`; `TableState`, `sortable_header`, `data_row` e `pagination` para orde e paxinación) |
@@ -52,15 +54,9 @@ Ao portar quedaron varias versións dalgunhas pezas. En código novo usa estas:
 | Confirmación              | `components/shared/dialog_action.rs` (`confirm`, `confirm_destructive`)     |
 | Toast                     | `components/ui/sonner.rs` (`sonner::success`, `error`, `warning`, `info`)   |
 | Carga de datos (query)    | `utils::api::call` + `utils::api::Remote<T>`; a páxina dun servizo comparte `application_query` / `compose_query` |
-| Diálogo                   | `window.open_dialog` de `gpui-kit`                                         |
+| Diálogo                   | `window.open_dialog` de `gpui-kit` + `components/ui/dialog.rs` (`header`)   |
 | Logs dunha subscription   | `components/shared/drawer_logs.rs` (`DrawerLogs`, `subscribe`, `open`)     |
 | Chamada á API             | sempre unha función de `crates/api/src/routers/<x>.rs`, nunca `client.query` dende a app |
-
-Pendente: hai catro módulos `form` (`dashboard/shared`, `dashboard/application`,
-`dashboard/application/advanced` e `dashboard/project`) con `label`/`description`/`message`
-case iguais pero clases distintas (`font-medium` ou non no `FormMessage`, selects a ancho
-completo propios...). Xuntalos nun `components/ui/form.rs` (≈ `components/ui/form.tsx`)
-cambiaría o aspecto dalgúns formularios, así que se deixou para facelo pantalla a pantalla.
 
 ## Estado
 

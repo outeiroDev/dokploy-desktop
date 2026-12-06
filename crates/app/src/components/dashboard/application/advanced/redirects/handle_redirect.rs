@@ -7,15 +7,13 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::{
-    self, FormSelect, FormSelectEvent, SelectOption, error_message,
-};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{dialog, form, sonner, switch};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::api::{self, error_message};
 
 /// `redirectPresets`: (id, label, regex, permanent, replacement).
 const PRESETS: &[(&str, &str, &str, bool, &str)] = &[
@@ -42,7 +40,7 @@ pub fn open(service: Entity<ServiceData>, redirect_id: Option<String>, window: &
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(512.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Redirects",
                 Some("Redirects are used to redirect requests to another url.".into()),
             ))
@@ -59,10 +57,10 @@ impl HandleRedirect {
         );
         // `onPresetSelect`: enche o formulario co preset.
         let subscription = cx.subscribe_in(&preset, window, |this, select, _: &FormSelectEvent, window, cx| {
-            let id = select.read(cx).value().unwrap_or_default().to_string();
+            let id = select.read(cx).selected().unwrap_or_default().to_string();
             if let Some((_, _, regex, permanent, replacement)) = PRESETS.iter().find(|p| p.0 == id) {
-                form::set(&this.regex, *regex, window, cx);
-                form::set(&this.replacement, *replacement, window, cx);
+                form::set_value(&this.regex, *regex, window, cx);
+                form::set_value(&this.replacement, *replacement, window, cx);
                 this.permanent = *permanent;
                 cx.notify();
             }
@@ -73,8 +71,8 @@ impl HandleRedirect {
             cx.spawn_in(window, async move |this, cx| {
                 if let Ok(r) = request.await {
                     this.update_in(cx, |this, window, cx| {
-                        form::set(&this.regex, r.regex.clone(), window, cx);
-                        form::set(&this.replacement, r.replacement.clone(), window, cx);
+                        form::set_value(&this.regex, r.regex.clone(), window, cx);
+                        form::set_value(&this.replacement, r.replacement.clone(), window, cx);
                         this.permanent = r.permanent;
                         cx.notify();
                     })
@@ -150,18 +148,18 @@ impl HandleRedirect {
 
 impl Render for HandleRedirect {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let label = |t: &'static str| Some(form::label(t).into_any_element());
+        let label = |t: &'static str| form::label(t);
         let permanent = self.permanent;
         div()
             .flex()
             .flex_col()
             .gap_4()
             .when_some(self.api_error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::item(label("Presets"), self.preset.clone(), None, None))
+            .child(form::field(label("Presets"), self.preset.clone(), None, None))
             // `<Separator />`
             .child(div().h_px().w_full().bg(color::border()))
-            .child(form::item(label("Regex"), form::input(&self.regex), None, self.errors[0].clone()))
-            .child(form::item(label("Replacement"), form::input(&self.replacement), None, self.errors[1].clone()))
+            .child(form::field(label("Regex"), form::input(&self.regex), None, self.errors[0].clone()))
+            .child(form::field(label("Replacement"), form::input(&self.replacement), None, self.errors[1].clone()))
             .child(
                 div()
                     .flex()

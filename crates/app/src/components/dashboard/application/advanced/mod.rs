@@ -6,7 +6,7 @@
 //! cando unha garda, recarga e as demais vense actualizadas.
 
 pub mod cluster;
-pub mod form;
+pub mod input_list;
 pub mod general;
 pub mod import;
 pub mod ports;
@@ -266,4 +266,29 @@ pub fn tab(route: &Route, window: &mut Window, cx: &mut App) -> AnyView {
     };
     let (kind, id) = (*kind, service_id.clone());
     cx.new(|cx| AdvancedTab::new(route, kind, id, window, cx)).into()
+}
+
+/// Texto dun campo numérico do JSON (`healthCheckSwarm.Interval`...), baleiro se non hai.
+pub fn json_number_text(value: Option<&Value>) -> String {
+    match value {
+        Some(Value::Number(n)) => n.to_string(),
+        Some(Value::String(s)) => s.clone(),
+        _ => String::new(),
+    }
+}
+
+/// `z.coerce.number().optional()`: baleiro → `None`; texto non numérico → erro.
+pub fn parse_number(text: &str) -> Result<Option<Value>, SharedString> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    if let Ok(n) = text.parse::<i64>() {
+        return Ok(Some(n.into()));
+    }
+    text.parse::<f64>()
+        .ok()
+        .and_then(serde_json::Number::from_f64)
+        .map(|n| Some(Value::Number(n)))
+        .ok_or_else(|| "Expected number, received nan".into())
 }

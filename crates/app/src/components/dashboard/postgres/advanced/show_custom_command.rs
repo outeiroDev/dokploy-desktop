@@ -8,11 +8,10 @@ use gpui_kit::*;
 use serde_json::{Map, Value};
 
 use crate::components::dashboard::shared::database::{self, DatabaseStore};
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{self, Lucide, icon};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -215,7 +214,7 @@ impl Render for ShowCustomCommand {
                     .flex()
                     .flex_col()
                     .gap_4()
-                    .child(form::item(
+                    .child(form::field(
                         form::label("Docker Image"),
                         form::input(&self.docker_image),
                         None,
@@ -230,7 +229,7 @@ impl Render for ShowCustomCommand {
                         ))
                     }),
             )
-            .child(form::item(form::label("Command"), form::input(&self.command), None, None))
+            .child(form::field(form::label("Command"), form::input(&self.command), None, None))
             .child(
                 div()
                     .flex()

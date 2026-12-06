@@ -21,3 +21,12 @@ pub fn icon_path(path: &'static str) -> Icon {
 pub fn trash_2() -> Icon {
     icon_path("icons/trash-2.svg")
 }
+
+/// `<Loader2 className="animate-spin" />`
+pub fn spinner(size: Pixels) -> impl IntoElement {
+    icon(Lucide::LoaderCircle).size(size).with_animation(
+        "spinner",
+        Animation::new(std::time::Duration::from_secs(1)).repeat(),
+        |icon, delta| icon.rotate(percentage(delta)),
+    )
+}

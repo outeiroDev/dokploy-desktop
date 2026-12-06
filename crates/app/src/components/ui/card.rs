@@ -186,3 +186,21 @@ pub fn empty(lucide: Lucide, title: &'static str, text: &'static str, min_h: Pix
                 ),
         )
 }
+
+/// `CardHeader` das tarxetas de provedor e build type: título, descrición e icona á dereita.
+pub fn section_header(title: &'static str, subtitle: &'static str, glyph: Lucide) -> Div {
+    div()
+        .flex()
+        .items_start()
+        .justify_between()
+        .p_6()
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap_2()
+                .child(div().text_base().font_weight(FontWeight::MEDIUM).child(title))
+                .child(description(subtitle)),
+        )
+        .child(icon(glyph).size_6().text_color(color::muted_foreground()))
+}

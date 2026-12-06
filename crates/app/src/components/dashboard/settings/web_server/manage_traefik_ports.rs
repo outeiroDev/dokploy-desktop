@@ -9,13 +9,12 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::settings::use_health_check_after_mutation::{self as health, Options};
-use crate::components::dashboard::shared::form;
 use crate::components::dashboard::shared::select_field::{self, State as SelectState};
 use crate::components::dashboard::shared::show_external_credentials::api_message;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{self, Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 

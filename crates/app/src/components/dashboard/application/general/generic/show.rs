@@ -14,7 +14,6 @@ use super::save_git_provider::SaveGitProvider;
 use super::unauthorized_git_provider::unauthorized_git_provider;
 use super::{save_bitbucket_provider, save_gitea_provider, save_github_provider, save_gitlab_provider};
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
-use crate::components::dashboard::application::form;
 use crate::components::icons::data_tools_icons;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::{card, sonner};
@@ -212,7 +211,7 @@ impl Render for ShowProviderForm {
         let shell = card::card()
             .bg(transparent_black())
             .w_full()
-            .child(form::section_header("Provider", "Select the source of your code", Lucide::GitBranch));
+            .child(card::section_header("Provider", "Select the source of your code", Lucide::GitBranch));
 
         if !self.accounts.loaded() {
             return shell.child(
@@ -246,7 +245,7 @@ impl Render for ShowProviderForm {
             return card::card()
                 .bg(transparent_black())
                 .w_full()
-                .child(form::section_header(
+                .child(card::section_header(
                     "Provider",
                     "Repository connection through unauthorized provider",
                     Lucide::GitBranch,

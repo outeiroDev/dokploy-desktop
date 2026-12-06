@@ -5,14 +5,14 @@ use dokploy_api::schema::port::Port;
 use gpui_kit::*;
 
 use super::handle_ports;
-use crate::components::dashboard::application::advanced::form::{self, OnError};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::Button;
 use crate::components::ui::card;
 use crate::components::ui::icon::Lucide;
-use crate::utils::api;
+use crate::utils::api::{self, OnError};
 
 pub struct ShowPorts {
     service: Entity<ServiceData>,
@@ -41,7 +41,7 @@ impl ShowPorts {
         self.removing = true;
         cx.notify();
         let request = api::call(cx, move |c| async move { port::delete(&c, &port_id).await });
-        form::mutate(
+        api::mutate(
             request,
             "Port deleted successfully",
             OnError::Toast("Error deleting port"),
@@ -58,24 +58,24 @@ impl ShowPorts {
         let (service, id) = (self.service.clone(), p.port_id.clone());
         let this = cx.entity().downgrade();
         let delete_id = p.port_id.clone();
-        form::list_row(
+        layout::list_row(
             [
-                form::detail("Published Port", p.published_port.to_string()),
-                form::detail(
+                layout::detail("Published Port", p.published_port.to_string()),
+                layout::detail(
                     "Published Port Mode",
                     p.publish_mode.clone().unwrap_or_default().to_uppercase(),
                 ),
-                form::detail("Target Port", p.target_port.to_string()),
-                form::detail("Protocol", p.protocol.to_uppercase()),
+                layout::detail("Target Port", p.target_port.to_string()),
+                layout::detail("Protocol", p.protocol.to_uppercase()),
             ],
             div()
                 .flex()
                 .gap_4()
                 .child(
-                    form::edit_button(("port-edit", ix))
+                    layout::edit_button(("port-edit", ix))
                         .on_click(move |_, window, cx| handle_ports::open(service.clone(), Some(id.clone()), window, cx)),
                 )
-                .child(form::delete_button(("port-delete", ix)).loading(self.removing).on_click(
+                .child(layout::delete_button(("port-delete", ix)).loading(self.removing).on_click(
                     move |_, window, cx| {
                         let (this, id) = (this.clone(), delete_id.clone());
                         dialog_action::confirm(
@@ -103,7 +103,7 @@ impl Render for ShowPorts {
         let has_ports = ports.as_ref().is_some_and(|p| !p.is_empty());
 
         let body = match &ports {
-            Some(list) if list.is_empty() => form::empty_state(
+            Some(list) if list.is_empty() => layout::empty_state(
                 Lucide::Rss,
                 "No ports configured",
                 Some(self.add_button("add-port-empty").into_any_element()),
@@ -133,14 +133,14 @@ impl Render for ShowPorts {
             .flex_wrap()
             .justify_between()
             .gap_4()
-            .child(form::header_text(
+            .child(layout::header_text(
                 "Ports",
                 "the ports allows you to expose your application to the internet",
             ));
         if has_ports {
             header = header.child(self.add_button("add-port"));
         }
-        form::card()
+        layout::card()
             .child(header)
             .child(card::card_content().flex().flex_col().gap_4().child(body))
     }

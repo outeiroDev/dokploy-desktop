@@ -7,9 +7,12 @@ use gpui_kit::*;
 use serde_json::json;
 
 use super::show_patches::Target;
-use crate::components::dashboard::application::advanced::form::{self, OnError};
+use crate::components::dashboard::shared::layout;
 use crate::components::ui::button::{Button, Variant};
+use crate::components::ui::dialog;
+use crate::components::ui::icon::spinner;
 use crate::globals::{color, radius};
+use crate::utils::api::OnError;
 use crate::utils::{Callback, api};
 
 pub struct EditPatchDialog {
@@ -31,7 +34,7 @@ pub fn open(patch_id: String, _target: Target, on_success: Callback, window: &mu
         };
         dialog
             .w(px(896.))
-            .title(form::dialog_title("Edit Patch", Some(desc.into())))
+            .title(dialog::header("Edit Patch", Some(desc.into())))
             .child(view.clone())
     });
 }
@@ -68,7 +71,7 @@ impl EditPatchDialog {
         self.pending = true;
         cx.notify();
         let request = api::call(cx, move |c| async move { patch::update(&c, &id, json!({ "content": content })).await });
-        form::mutate(request, "Patch saved", OnError::Message, window, cx, |this, ok, window, cx| {
+        api::mutate(request, "Patch saved", OnError::Message, window, cx, |this, ok, window, cx| {
             this.pending = false;
             if ok {
                 (this.on_success)(window, cx);
@@ -87,7 +90,7 @@ impl Render for EditPatchDialog {
                 .justify_center()
                 .py_12()
                 .text_color(color::muted_foreground())
-                .child(form::spinner(px(24.)))
+                .child(spinner(px(24.)))
         } else {
             div()
                 .h(px(400.))
@@ -102,7 +105,7 @@ impl Render for EditPatchDialog {
             .gap_4()
             .child(body)
             .child(
-                form::footer()
+                layout::footer()
                     .child(
                         Button::new("edit-patch-cancel")
                             .variant(Variant::Outline)

@@ -15,15 +15,14 @@ use gpui_kit::*;
 use serde_json::{Value, json};
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
+use crate::components::dashboard::application::combobox::{ComboOption, Combobox, ComboboxEvent};
+use crate::components::dashboard::application::list_input::ListInput;
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
-use crate::components::dashboard::application::form::{
-    self, ComboOption, Combobox, ComboboxEvent, ListInput,
-};
 use crate::components::icons::data_tools_icons;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::select::{Select, SelectEvent};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{form, sonner, switch, tooltip};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -424,7 +423,7 @@ impl RepoProviderForm {
             },
         };
         self.branch = saved.branch.unwrap_or_default();
-        form::set_input(&self.build_path, saved.path, window, cx);
+        form::set_value(&self.build_path, saved.path, window, cx);
         let trigger = saved.trigger_type.unwrap_or_else(|| "push".into());
         self.trigger_type.update(cx, |s, cx| {
             *s = Select::new(trigger, 960.)
@@ -630,7 +629,7 @@ impl RepoProviderForm {
 
     fn submit(&mut self, cx: &mut Context<Self>) {
         let account = self.account_id(cx);
-        let build_path = form::input_value(&self.build_path, cx);
+        let build_path = form::value_trimmed(&self.build_path, cx);
         let mut errors = Vec::new();
         if build_path.is_empty() {
             // compose: `composePath: z.string().min(1)` (mensaxe por defecto de zod).
@@ -839,7 +838,7 @@ impl Render for RepoProviderForm {
                 el.child(
                     form::item()
                         .child(
-                            div().flex().items_center().gap_2().child(form::label("Trigger Type")).child(form::help(
+                            div().flex().items_center().gap_2().child(form::label("Trigger Type")).child(tooltip::help(
                                 "trigger-type-help",
                                 "Choose when to trigger deployments: on push to the selected branch or when a new tag is created.",
                             )),
@@ -850,7 +849,7 @@ impl Render for RepoProviderForm {
             .when(provider != Provider::Github || is_push, |el| {
                 el.child(
                     form::item()
-                        .child(div().flex().items_center().gap_2().child(form::label("Watch Paths")).child(form::help(
+                        .child(div().flex().items_center().gap_2().child(form::label("Watch Paths")).child(tooltip::help(
                             "watch-paths-help",
                             "Add paths to watch for changes. When files in these paths change, a new deployment will be triggered.",
                         )))

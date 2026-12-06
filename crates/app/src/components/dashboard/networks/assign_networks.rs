@@ -11,13 +11,14 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
-use crate::components::dashboard::application::advanced::{self as advanced, ServiceData, form};
+use crate::components::dashboard::application::advanced::{self as advanced, ServiceData};
 use crate::components::dashboard::networks::network_picker::{self, NetworkPicker};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::Button;
-use crate::components::ui::{card, sonner, switch};
+use crate::components::ui::{card, form, sonner, switch};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -143,7 +144,7 @@ impl AssignNetworks {
                         advanced::reload(&this.service, cx);
                     }
                     Err(err) => {
-                        dialog_action::error(window, cx, "Error updating networks", form::error_message(&err));
+                        dialog_action::error(window, cx, "Error updating networks", api::error_message(&err));
                     }
                 }
                 cx.notify();
@@ -215,7 +216,7 @@ impl Render for AssignNetworks {
             )
             .gap_4();
 
-        form::card()
+        layout::card()
             .child(
                 card::card_header()
                     .flex_row()

@@ -10,16 +10,15 @@ use gpui_kit::component::input::{Editor, EditorState, Textarea, TextareaState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::{self, error_message};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::skipped_domains_toast::warn_skipped_domains;
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::api::{self, error_message};
 
 const IMPORT_WARNING: &str =
     "Warning: Importing a template will remove all existing environment variables, mounts, and domains from this service.";
@@ -112,16 +111,16 @@ impl ShowImport {
 
 impl Render for ShowImport {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        form::card()
-            .child(card::card_header().child(form::header_text("Import", "Import your Template configuration")))
+        layout::card()
+            .child(card::card_header().child(layout::header_text("Import", "Import your Template configuration")))
             .child(
                 card::card_content()
                     .flex()
                     .flex_col()
                     .gap_4()
                     .child(alert_block(AlertType::Warning, IMPORT_WARNING))
-                    .child(form::item(
-                        Some(form::label("Configuration (Base64)").into_any_element()),
+                    .child(form::field(
+                        form::label("Configuration (Base64)"),
                         Textarea::new(&self.base64).min_h(px(200.)).font_family("monospace"),
                         None,
                         None,

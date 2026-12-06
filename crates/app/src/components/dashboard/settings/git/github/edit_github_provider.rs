@@ -9,10 +9,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::settings::git::dialog::{self, Errors, OnSaved};
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::utils::api;
 
 /// O botón de editar (`PenBoxIcon`).
@@ -122,13 +121,13 @@ impl Render for EditGithubProvider {
             .flex_col()
             .gap_4()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::item(
+            .child(form::field(
                 form::label("Name"),
                 form::input(&self.name),
                 None,
                 self.errors.get("name").cloned(),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("App Name"),
                 form::input(&self.app_name),
                 None,

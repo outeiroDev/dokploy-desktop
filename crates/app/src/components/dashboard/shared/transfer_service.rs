@@ -8,13 +8,12 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::shared::drawer_logs::{self, DrawerLogs};
-use super::form;
 use super::select_field::{self, State as SelectFieldState};
 use crate::components::shared::alert_block::{AlertType, alert_block};
+use crate::components::shared::drawer_logs::{self, DrawerLogs};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::{api, session};
 
@@ -218,7 +217,7 @@ impl Render for TransferForm {
                 .flex()
                 .flex_col()
                 .gap_4()
-                .child(form::item(
+                .child(form::field(
                     form::label("Target server"),
                     select_field::select(&self.select, "Select a server"),
                     None,

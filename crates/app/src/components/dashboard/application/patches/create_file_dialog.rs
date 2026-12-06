@@ -7,9 +7,10 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{Editor, EditorState, InputEvent, InputState};
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form;
+use crate::components::dashboard::shared::layout;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::{dialog, form};
 use crate::globals::{color, radius};
 
 /// `onCreate(filename, content)`
@@ -42,7 +43,7 @@ pub fn open(folder_path: String, on_create: OnCreate, window: &mut Window, cx: &
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(672.))
-            .title(form::dialog_title("Create file", Some(desc.clone().into())))
+            .title(dialog::header("Create file", Some(desc.clone().into())))
             .child(view.clone())
     });
 }
@@ -85,14 +86,14 @@ impl Render for CreateFileDialog {
                     .flex_col()
                     .gap_4()
                     .py_4()
-                    .child(form::item(
-                        Some(form::label("Filename").into_any_element()),
+                    .child(form::field(
+                        form::label("Filename"),
                         form::input(&self.filename),
                         None,
                         None,
                     ))
-                    .child(form::item(
-                        Some(form::label("Content").into_any_element()),
+                    .child(form::field(
+                        form::label("Content"),
                         div()
                             .h(px(200.))
                             .rounded(radius::md())
@@ -104,7 +105,7 @@ impl Render for CreateFileDialog {
                     )),
             )
             .child(
-                form::footer()
+                layout::footer()
                     .child(
                         Button::new("create-file-cancel")
                             .variant(Variant::Outline)

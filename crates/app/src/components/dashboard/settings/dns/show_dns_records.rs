@@ -12,19 +12,17 @@ use gpui_kit::*;
 
 use super::dns_record_panel::{DnsRecordPanel, PanelEvent, cloudflare_orange};
 use super::dns_record_type_badge::dns_record_type_badge;
-use crate::components::dashboard::project::form::error_message;
 use crate::components::dashboard::settings::servers::ui::{self, fetch, with_tooltip};
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{self, Lucide, icon};
 use crate::components::ui::select::{Select, SelectEvent};
 use crate::components::ui::table::{self, Column, TableState, Width};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
 use crate::router::{self, Route, Settings};
-use crate::utils::api::Remote;
+use crate::utils::api::{Remote, error_message};
 use crate::utils::session;
 
 /// `PAGE_SIZES`

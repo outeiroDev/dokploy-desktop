@@ -8,8 +8,10 @@ use gpui_kit::*;
 use serde_json::{Map, Value};
 
 use super::{actions, add_button, remove_button, save};
-use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form::{self, InputList, OnError};
+use crate::components::dashboard::application::advanced::input_list::InputList;
+use crate::components::dashboard::application::advanced::{ServiceData, json_number_text, parse_number};
+use crate::components::ui::form;
+use crate::utils::api::OnError;
 
 const NUMBERS: &[(&str, &str, &str, &str)] = &[
     (
@@ -132,7 +134,7 @@ impl HealthCheckForm {
             .unwrap_or_default();
         self.test.reset(&test, window, cx);
         for ((key, ..), state) in NUMBERS.iter().zip(&self.numbers) {
-            form::set(state, form::json_number_text(hc.and_then(|h| h.get(*key))), window, cx);
+            form::set_value(state, json_number_text(hc.and_then(|h| h.get(*key))), window, cx);
         }
     }
 
@@ -140,7 +142,7 @@ impl HealthCheckForm {
         self.errors.clear();
         let mut options = Map::new();
         for ((key, ..), state) in NUMBERS.iter().zip(&self.numbers) {
-            match form::parse_number(&form::value(state, cx)) {
+            match parse_number(&form::value(state, cx)) {
                 Ok(Some(n)) => {
                     options.insert((*key).into(), n);
                 }
@@ -195,7 +197,7 @@ impl Render for HealthCheckForm {
             )
         });
         let numbers = NUMBERS.iter().zip(&self.numbers).map(|((key, label, desc, _), state)| {
-            form::item_described(label, desc, form::input(state), self.errors.get(key).cloned())
+            form::field_described(label, desc, form::input(state), self.errors.get(key).cloned())
         });
         div()
             .flex()

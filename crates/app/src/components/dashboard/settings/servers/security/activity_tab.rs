@@ -10,13 +10,11 @@ use gpui_kit::*;
 use super::Query;
 use super::section_header::{error_state, loading_state, section_header};
 use super::session_actions::{Session, session_actions};
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::ui::{self, bordered, fetch};
-use crate::components::ui::badge;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
 use crate::components::ui::table::{self, Column};
+use crate::components::ui::{badge, form, sonner};
 use crate::globals::color;
 
 const FAILED_LOGINS_PAGE_SIZE: usize = 10;
@@ -350,7 +348,7 @@ impl Render for ActivityTab {
                                     .when(!data.failed_logins.is_empty(), |el| {
                                         el.child(
                                             div().w(px(192.)).child(
-                                                form::text_input(&self.failed_search)
+                                                form::input(&self.failed_search)
                                                     .h_8()
                                                     .text_xs()
                                                     .prefix(icon(Lucide::Search).size_3p5().text_color(color::muted_foreground())),

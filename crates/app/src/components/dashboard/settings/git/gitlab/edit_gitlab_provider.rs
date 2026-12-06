@@ -8,10 +8,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::settings::git::dialog::{self, Errors, OnSaved};
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::utils::api;
 
 /// O botón de editar (`PenBoxIcon`).
@@ -140,9 +139,9 @@ impl Render for EditGitlabProvider {
             .flex_col()
             .gap_4()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::item(form::label("Name"), form::input(&self.name), None, error("name")))
-            .child(form::item(form::label("Gitlab Url"), form::input(&self.gitlab_url), None, error("gitlabUrl")))
-            .child(form::item(
+            .child(form::field(form::label("Name"), form::input(&self.name), None, error("name")))
+            .child(form::field(form::label("Gitlab Url"), form::input(&self.gitlab_url), None, error("gitlabUrl")))
+            .child(form::field(
                 form::label("Internal URL (Optional)"),
                 form::input(&self.gitlab_internal_url),
                 Some(
@@ -150,7 +149,7 @@ impl Render for EditGitlabProvider {
                 ),
                 error("gitlabInternalUrl"),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Group Name (Optional, Comma-Separated List)"),
                 form::input(&self.group_name),
                 None,

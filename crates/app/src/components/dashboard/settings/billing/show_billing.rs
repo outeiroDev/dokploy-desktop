@@ -19,7 +19,6 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::{dollars, nav};
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::shell;
 use crate::components::icons::notification_icons::notification_icon;
 use crate::components::shared::alert_block::yellow_warning;
@@ -28,7 +27,7 @@ use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::progress::progress;
 use crate::components::ui::switch::switch;
-use crate::components::ui::{sonner, tabs};
+use crate::components::ui::{form, sonner, tabs};
 use crate::globals::{color, radius};
 use crate::router::Settings;
 use crate::utils::api;
@@ -376,7 +375,7 @@ impl ShowBilling {
                     }))
                     .child(icon(Lucide::Minus)),
             )
-            .child(div().w_20().child(form::text_input(&q.input).when(small, |i| i.h_8())))
+            .child(div().w_20().child(form::input(&q.input).when(small, |i| i.h_8())))
             .child(
                 Button::new(SharedString::from(format!("{id}-plus")))
                     .variant(Variant::Outline)

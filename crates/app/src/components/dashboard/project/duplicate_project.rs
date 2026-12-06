@@ -10,11 +10,11 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::form::{self, FormSelect, FormSelectEvent, SelectOption};
 use crate::components::dashboard::projects::handle_project::OnSaved;
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, form, sonner};
 use crate::globals::{color, radius};
 use crate::router::{self, Route};
 use crate::utils::api;
@@ -53,9 +53,9 @@ pub fn open(
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(512.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Duplicate Services",
-                Some("Choose where to duplicate the selected services"),
+                Some("Choose where to duplicate the selected services".into()),
             ))
             .child(view.clone())
     });
@@ -200,7 +200,7 @@ impl Duplicate {
                         }
                     }
                     Err(err) => {
-                        sonner::error(form::error_message(&err), cx);
+                        sonner::error(api::error_message(&err), cx);
                     }
                 }
                 cx.notify();
@@ -266,11 +266,12 @@ impl Render for Duplicate {
             .flex_col()
             .gap_4()
             .py_4()
-            .child(form::field(form::label("Duplicate to"), radios, None))
+            .child(form::field(form::label("Duplicate to"), radios, None, None))
             .when(self.target == Target::NewProject, |el| {
-                el.child(form::field(form::label("Name"), Input::new(&self.name).h_10(), None)).child(form::field(
+                el.child(form::field(form::label("Name"), Input::new(&self.name).h_10(), None, None)).child(form::field(
                     form::label("Description"),
                     Input::new(&self.description).h_10(),
+                    None,
                     None,
                 ))
             })
@@ -285,9 +286,9 @@ impl Render for Duplicate {
                             .child("No other projects available. Create a new project first."),
                     )
                 } else {
-                    el.child(form::field(form::label("Target Project"), self.project.clone(), None))
+                    el.child(form::field(form::label("Target Project"), self.project.clone(), None, None))
                         .when(!target_project.is_empty(), |el| {
-                            el.child(form::field(form::label("Target Environment"), self.environment.clone(), None))
+                            el.child(form::field(form::label("Target Environment"), self.environment.clone(), None, None))
                         })
                 }
             })
@@ -309,6 +310,7 @@ impl Render for Duplicate {
                             .iter()
                             .map(|s| div().text_sm().child(format!("{} ({})", s.name, s.kind.router()))),
                     ),
+                None,
                 None,
             ))
             .child(

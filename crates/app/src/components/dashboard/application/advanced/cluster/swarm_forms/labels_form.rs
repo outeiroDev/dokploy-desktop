@@ -5,7 +5,8 @@ use serde_json::Value;
 
 use super::{KvRows, actions, add_button, remove_button, save};
 use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form::{self, OnError};
+use crate::components::ui::form;
+use crate::utils::api::OnError;
 
 pub struct LabelsForm {
     service: Entity<ServiceData>,

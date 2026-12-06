@@ -19,11 +19,10 @@ use gpui_kit::*;
 use serde_json::Value;
 
 use crate::components::dashboard::settings::shell;
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{form, sonner, switch};
 use crate::globals::{color, radius};
 use crate::router::{self, Route, Settings};
 use crate::utils::{api, session};

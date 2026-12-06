@@ -12,10 +12,9 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
-use crate::components::ui::dropdown_menu;
 use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::{dropdown_menu, form};
 use crate::globals::{color, radius};
 
 /// Textos e variantes que cambian entre os dous compoñentes de Dokploy.

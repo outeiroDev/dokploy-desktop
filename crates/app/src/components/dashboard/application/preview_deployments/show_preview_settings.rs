@@ -12,12 +12,12 @@ use gpui_kit::*;
 use serde_json::json;
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
-use crate::components::ui::secrets::{self, Secrets};
-use crate::components::dashboard::application::form::{self, ListInput};
+use crate::components::dashboard::application::list_input::ListInput;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
+use crate::components::ui::secrets::{self, Secrets};
 use crate::components::ui::select::{Select, SelectEvent};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner, tooltip};
 use crate::globals::color;
 use crate::utils::{api, session};
 
@@ -128,19 +128,19 @@ impl ShowPreviewSettings {
             .update(cx, |s, cx| s.set_value(app.preview_build_args.clone().unwrap_or_default(), window, cx));
         self.build_secrets
             .update(cx, |s, cx| s.set_value(app.preview_build_secrets.clone().unwrap_or_default(), window, cx));
-        form::set_input(&self.wildcard, text(&app.preview_wildcard, "*.sslip.io"), window, cx);
-        form::set_input(&self.port, app.preview_port.unwrap_or(3000).to_string(), window, cx);
+        form::set_value(&self.wildcard, text(&app.preview_wildcard, "*.sslip.io"), window, cx);
+        form::set_value(&self.port, app.preview_port.unwrap_or(3000).to_string(), window, cx);
         let labels = app.preview_labels.clone().unwrap_or_default();
         self.labels.update(cx, |l, cx| l.set_items(labels, cx));
-        form::set_input(&self.limit, app.preview_limit.unwrap_or(3).to_string(), window, cx);
+        form::set_value(&self.limit, app.preview_limit.unwrap_or(3).to_string(), window, cx);
         self.https = app.preview_https.unwrap_or(false);
-        form::set_input(&self.path, text(&app.preview_path, "/"), window, cx);
+        form::set_value(&self.path, text(&app.preview_path, "/"), window, cx);
         let certificate = text(&app.preview_certificate_type, "none");
         self.certificate.update(cx, |s, cx| {
             *s = certificate_select(certificate);
             cx.notify();
         });
-        form::set_input(&self.custom_resolver, app.preview_custom_cert_resolver.clone().unwrap_or_default(), window, cx);
+        form::set_value(&self.custom_resolver, app.preview_custom_cert_resolver.clone().unwrap_or_default(), window, cx);
         self.require_collaborator = app.preview_require_collaborator_permissions.unwrap_or(true);
         cx.notify();
     }
@@ -203,9 +203,9 @@ impl ShowPreviewSettings {
         if self.pending {
             return;
         }
-        let number = |s: &Entity<InputState>| form::input_value(s, cx).parse::<i64>().ok();
+        let number = |s: &Entity<InputState>| form::value_trimmed(s, cx).parse::<i64>().ok();
         let certificate = self.certificate.read(cx).value().to_string();
-        let resolver = form::input_value(&self.custom_resolver, cx);
+        let resolver = form::value_trimmed(&self.custom_resolver, cx);
         let mut errors = Vec::new();
         if number(&self.port).is_none() {
             errors.push(("port", "Expected number"));
@@ -324,7 +324,7 @@ impl Render for ShowPreviewSettings {
             .child(pair(form::text_field("Port", &self.port, self.error("port")), div()))
             .child(
                 form::item()
-                    .child(div().flex().items_center().gap_2().child(form::label("Preview Labels")).child(form::help(
+                    .child(div().flex().items_center().gap_2().child(form::label("Preview Labels")).child(tooltip::help(
                         "preview-labels-help",
                         "Add a labels that will trigger a preview deployment for a pull request. If no labels are specified, all pull requests will trigger a preview deployment.",
                     )))

@@ -8,15 +8,16 @@ use gpui_kit::*;
 use serde_json::{Map, Value};
 
 use super::modify_swarm_settings;
-use crate::components::dashboard::application::advanced::form::{self, FormSelect, OnError, SelectOption};
 use crate::components::dashboard::application::advanced::{ServiceData, reload, update_service};
+use crate::components::dashboard::shared::form_select::{FormSelect, SelectOption};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::{card, form};
 use crate::globals::color;
 use crate::router::{self, Route};
-use crate::utils::api;
+use crate::utils::api::{self, OnError};
 
 pub struct ShowClusterSettings {
     service: Entity<ServiceData>,
@@ -61,7 +62,7 @@ impl ShowClusterSettings {
                     let label = format!("Registries ({})", list.len());
                     this.registry.update(cx, |s, cx| {
                         s.set_options(options, cx);
-                        s.set_group_label(Some(label.into()), cx);
+                        s.set_footer(Some(label.into()), cx);
                     });
                     this.registries = Some(list);
                     cx.notify();
@@ -90,8 +91,8 @@ impl ShowClusterSettings {
             return;
         }
         self.saved = Some(saved);
-        form::set(&self.replicas, replicas.max(1).to_string(), window, cx);
-        self.registry.update(cx, |s, cx| s.set_value(registry_id.as_deref(), cx));
+        form::set_value(&self.replicas, replicas.max(1).to_string(), window, cx);
+        self.registry.update(cx, |s, cx| s.set_value(registry_id.clone().unwrap_or_default(), cx));
         cx.notify();
     }
 
@@ -110,14 +111,14 @@ impl ShowClusterSettings {
         self.replicas_error = None;
         let mut fields = Map::new();
         if self.is_application(cx) {
-            let registry = self.registry.read(cx).value().filter(|v| *v != "none").map(str::to_string);
+            let registry = self.registry.read(cx).selected().filter(|v| *v != "none").map(str::to_string);
             fields.insert("registryId".into(), registry.map(Value::String).unwrap_or(Value::Null));
         }
         fields.insert("replicas".into(), replicas.into());
         self.pending = true;
         cx.notify();
         let request = update_service(&self.service, fields, cx);
-        form::mutate(
+        api::mutate(
             request,
             "Command Updated",
             OnError::Toast("Error updating the command"),
@@ -180,8 +181,8 @@ impl Render for ShowClusterSettings {
             )
         } else {
             Some(
-                form::item(
-                    Some(form::label("Select a registry").into_any_element()),
+                form::field(
+                    form::label("Select a registry"),
                     self.registry.clone(),
                     None,
                     None,
@@ -190,12 +191,12 @@ impl Render for ShowClusterSettings {
             )
         };
 
-        form::card()
+        layout::card()
             .child(
                 card::card_header()
                     .flex_row()
                     .justify_between()
-                    .child(form::header_text("Cluster Settings", "Modify swarm settings for the service."))
+                    .child(layout::header_text("Cluster Settings", "Modify swarm settings for the service."))
                     .child(modify_swarm_settings::trigger(self.service.clone())),
             )
             .child(
@@ -207,8 +208,8 @@ impl Render for ShowClusterSettings {
                         AlertType::Info,
                         "Please remember to click Redeploy after modify the cluster settings to apply the changes.",
                     ))
-                    .child(form::item(
-                        Some(form::label("Replicas").into_any_element()),
+                    .child(form::field(
+                        form::label("Replicas"),
                         form::input(&self.replicas),
                         None,
                         self.replicas_error.clone(),

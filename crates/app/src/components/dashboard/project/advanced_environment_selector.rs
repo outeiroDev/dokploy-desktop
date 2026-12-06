@@ -10,13 +10,12 @@ use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::form;
-use crate::components::ui::dropdown_menu::{self as menu, Entry};
 use crate::components::dashboard::projects::handle_project::OnSaved;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
+use crate::components::ui::dropdown_menu::{self as menu, Entry};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{dropdown_menu, sonner};
+use crate::components::ui::{dialog, dropdown_menu, form, sonner};
 use crate::globals::{color, radius};
 use crate::router::{self, Route};
 use crate::utils::{api, session};
@@ -238,7 +237,7 @@ fn open_form(editing: Option<EnvironmentOne>, project_id: String, on_changed: On
         }
     });
     window.open_dialog(cx, move |dialog, _, _| {
-        dialog.w(px(512.)).title(form::dialog_title(title, Some(description))).child(view.clone())
+        dialog.w(px(512.)).title(dialog::header(title, Some(description.into()))).child(view.clone())
     });
 }
 
@@ -317,10 +316,11 @@ impl Render for EnvironmentForm {
             .flex()
             .flex_col()
             .gap_4()
-            .child(form::field(form::label("Name"), Input::new(&self.name).h_10(), None))
+            .child(form::field(form::label("Name"), Input::new(&self.name).h_10(), None, None))
             .child(form::field(
                 form::label("Description (optional)"),
                 Textarea::new(&self.description).min_h(px(80.)),
+                None,
                 None,
             ))
             .child(

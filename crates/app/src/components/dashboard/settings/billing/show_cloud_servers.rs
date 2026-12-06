@@ -20,7 +20,6 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::{format_money, nav};
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::server_services_list::{ServerServices, ServicesEvent};
 use crate::components::dashboard::settings::servers::ui::{self, dialog_header, spinner, with_tooltip};
 use crate::components::dashboard::settings::shell;
@@ -31,7 +30,7 @@ use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon, trash_2};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::router::{self, Route, Settings};
 use crate::utils::api;
@@ -493,8 +492,8 @@ impl FirewallDialog {
         match build_rule(&protocol, &ports, &sources) {
             Ok(rule) => {
                 self.rules.get_or_insert_default().push(rule);
-                form::set_input(&self.ports, "", window, cx);
-                form::set_input(&self.sources, "", window, cx);
+                form::set_value(&self.ports, "", window, cx);
+                form::set_value(&self.sources, "", window, cx);
             }
             Err(e) => {
                 sonner::error(e, cx);
@@ -619,11 +618,11 @@ impl Render for FirewallDialog {
                                     .gap_2()
                                     .child(div().w(px(110.)).child(select_field::select(&self.protocol, "")))
                                     .child(div().flex_1().child(if is_icmp {
-                                        crate::components::dashboard::shared::form::disabled_input("", false).into_any_element()
+                                        crate::components::ui::form::disabled_input("", false).into_any_element()
                                     } else {
-                                        form::text_input(&self.ports).into_any_element()
+                                        form::input(&self.ports).into_any_element()
                                     }))
-                                    .child(div().flex_1().child(form::text_input(&self.sources)))
+                                    .child(div().flex_1().child(form::input(&self.sources)))
                                     .child(
                                         Button::new("fw-add-rule")
                                             .variant(Variant::Outline)
@@ -638,7 +637,7 @@ impl Render for FirewallDialog {
                                     .cursor_pointer()
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         select_field::set_value(&this.protocol, "tcp", window, cx);
-                                        form::set_input(&this.ports, port, window, cx);
+                                        form::set_value(&this.ports, port, window, cx);
                                         cx.notify();
                                     }))
                                     .child(badge(BadgeVariant::Outline, format!("{label} {port}")))
@@ -994,7 +993,7 @@ impl Render for TerminateServerDialog {
                         )
                         .child("in the box below:"),
                 )
-                .child(form::text_input(&self.confirmation))
+                .child(form::input(&self.confirmation))
         };
         let matches = self.confirmation.read(cx).value() == self.server_name;
         div()

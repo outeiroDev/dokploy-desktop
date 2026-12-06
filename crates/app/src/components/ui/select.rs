@@ -251,3 +251,25 @@ pub fn select(
             menu
         })
 }
+
+/// `<Select disabled>` de só lectura (o "Sqld Node" de libsql).
+pub fn disabled_select(value: impl Into<SharedString>) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap_1p5()
+        .h_10()
+        .w_full()
+        .py_2()
+        .pr_2()
+        .pl_2p5()
+        .rounded(radius::lg())
+        .border_1()
+        .border_color(color::input())
+        .bg(color::alpha(color::input(), 0.3))
+        .opacity(0.5)
+        .text_sm()
+        .child(value.into())
+        .child(icon(Lucide::ChevronDown).text_color(color::muted_foreground()))
+}

@@ -5,13 +5,13 @@ use dokploy_api::schema::redirects::Redirect;
 use gpui_kit::*;
 
 use super::handle_redirect;
-use crate::components::dashboard::application::advanced::form::{self, OnError};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::Button;
 use crate::components::ui::card;
 use crate::components::ui::icon::Lucide;
-use crate::utils::api;
+use crate::utils::api::{self, OnError};
 
 pub struct ShowRedirects {
     service: Entity<ServiceData>,
@@ -40,7 +40,7 @@ impl ShowRedirects {
         self.removing = true;
         cx.notify();
         let request = api::call(cx, move |c| async move { redirects::delete(&c, &redirect_id).await });
-        form::mutate(
+        api::mutate(
             request,
             "Redirect deleted successfully",
             OnError::Toast("Error deleting redirect"),
@@ -57,20 +57,20 @@ impl ShowRedirects {
         let (service, id) = (self.service.clone(), p.redirect_id.clone());
         let this = cx.entity().downgrade();
         let delete_id = p.redirect_id.clone();
-        form::list_row(
+        layout::list_row(
             [
-                form::detail("Regex", p.regex.clone()),
-                form::detail("Replacement", p.replacement.clone()),
-                form::detail("Permanent", if p.permanent { "Yes" } else { "No" }),
+                layout::detail("Regex", p.regex.clone()),
+                layout::detail("Replacement", p.replacement.clone()),
+                layout::detail("Permanent", if p.permanent { "Yes" } else { "No" }),
             ],
             div()
                 .flex()
                 .gap_4()
                 .child(
-                    form::edit_button(("redirect-edit", ix))
+                    layout::edit_button(("redirect-edit", ix))
                         .on_click(move |_, window, cx| handle_redirect::open(service.clone(), Some(id.clone()), window, cx)),
                 )
-                .child(form::delete_button(("redirect-delete", ix)).loading(self.removing).on_click(
+                .child(layout::delete_button(("redirect-delete", ix)).loading(self.removing).on_click(
                     move |_, window, cx| {
                         let (this, id) = (this.clone(), delete_id.clone());
                         dialog_action::confirm(
@@ -98,7 +98,7 @@ impl Render for ShowRedirects {
         let has_redirects = redirects.as_ref().is_some_and(|p| !p.is_empty());
 
         let body = match &redirects {
-            Some(list) if list.is_empty() => form::empty_state(
+            Some(list) if list.is_empty() => layout::empty_state(
                 Lucide::Split,
                 "No redirects configured",
                 Some(self.add_button("add-redirect-empty").into_any_element()),
@@ -123,14 +123,14 @@ impl Render for ShowRedirects {
             .flex_wrap()
             .justify_between()
             .gap_4()
-            .child(form::header_text(
+            .child(layout::header_text(
                 "Redirects",
                 "If you want to redirect requests to this application use the following config to setup the redirects",
             ));
         if has_redirects {
             header = header.child(self.add_button("add-redirect"));
         }
-        form::card()
+        layout::card()
             .child(header)
             .child(card::card_content().flex().flex_col().gap_4().child(body))
     }

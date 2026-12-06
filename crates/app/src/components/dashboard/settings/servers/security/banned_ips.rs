@@ -6,14 +6,13 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::ui::{self, bordered, fetch};
 use crate::components::shared::dialog_action;
 use crate::components::ui::badge::{self, Variant as BadgeVariant};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
 use crate::components::ui::table::{self, Column};
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 
 /// O jail que crea Dokploy para os bans manuais.
@@ -91,7 +90,7 @@ impl BannedIps {
     }
 
     fn ban(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let ip = form::input_value(&self.ip_to_ban, cx);
+        let ip = form::value_trimmed(&self.ip_to_ban, cx);
         self.banning = true;
         let id = self.server_id.clone();
         let request = crate::utils::api::call(cx, {
@@ -105,7 +104,7 @@ impl BannedIps {
                 match result {
                     Ok(()) => {
                         sonner::success(format!("{ip} banned permanently"), None, cx);
-                        form::set_input(&this.ip_to_ban, "", window, cx);
+                        form::set_value(&this.ip_to_ban, "", window, cx);
                         cx.emit(BannedIpsEvent::Changed);
                     }
                     Err(err) => {
@@ -149,7 +148,7 @@ impl Render for BannedIps {
             .into_iter()
             .filter(|b| term.is_empty() || b.ip.contains(&term) || b.jail.contains(&term))
             .collect();
-        let ip = form::input_value(&self.ip_to_ban, cx);
+        let ip = form::value_trimmed(&self.ip_to_ban, cx);
         let ip_error = self.ip_error(&ip);
         let can_edit = self.can_edit;
         let this = cx.entity().downgrade();
@@ -255,7 +254,7 @@ impl Render for BannedIps {
                                     .gap_2()
                                     .child(
                                         div().w(px(256.)).child(
-                                            form::text_input(&self.ip_to_ban)
+                                            form::input(&self.ip_to_ban)
                                                 .disabled(!can_edit || !self.can_ban_manually),
                                         ),
                                     )
@@ -295,7 +294,7 @@ impl Render for BannedIps {
             )
             .when(!self.bans.is_empty(), |el| {
                 el.child(
-                    form::text_input(&self.search)
+                    form::input(&self.search)
                         .prefix(icon(Lucide::Search).text_color(color::muted_foreground())),
                 )
             })

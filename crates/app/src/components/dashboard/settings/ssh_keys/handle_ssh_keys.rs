@@ -11,12 +11,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use regex::Regex;
 
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::{OnChange, ui};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::utils::api;
 
 static PUBLIC_KEY: LazyLock<Regex> = LazyLock::new(|| {
@@ -141,11 +140,11 @@ impl HandleSshKeys {
             cx.spawn_in(window, async move |this, cx| {
                 if let Ok(key) = request.await {
                     this.update_in(cx, |this, window, cx| {
-                        form::set_input(&this.name, key.name.clone(), window, cx);
-                        form::set_input(&this.description, key.description.clone().unwrap_or_default(), window, cx);
+                        form::set_value(&this.name, key.name.clone(), window, cx);
+                        form::set_value(&this.description, key.description.clone().unwrap_or_default(), window, cx);
                         let private = key.private_key.clone();
                         this.private_key.update(cx, |s, cx| s.set_value(private, window, cx));
-                        form::set_input(&this.public_key, key.public_key.clone(), window, cx);
+                        form::set_value(&this.public_key, key.public_key.clone(), window, cx);
                         cx.notify();
                     })
                     .ok();
@@ -185,7 +184,7 @@ impl HandleSshKeys {
                         sonner::success("SSH Key Generated", None, cx);
                         let private = keys.private_key.clone();
                         this.private_key.update(cx, |s, cx| s.set_value(private, window, cx));
-                        form::set_input(&this.public_key, keys.public_key.clone(), window, cx);
+                        form::set_value(&this.public_key, keys.public_key.clone(), window, cx);
                     }
                     Err(_) => {
                         sonner::error("Error generating the SSH Key", cx);
@@ -309,14 +308,14 @@ impl Render for HandleSshKeys {
             .flex_col()
             .gap_4()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(field("Name", form::text_input(&self.name).into_any_element(), self.error_for("name")))
-            .child(field("Description", form::text_input(&self.description).into_any_element(), None))
+            .child(field("Name", form::input(&self.name).into_any_element(), self.error_for("name")))
+            .child(field("Description", form::input(&self.description).into_any_element(), None))
             .child(field(
                 "Private Key",
                 Textarea::new(&self.private_key).min_h(px(120.)).into_any_element(),
                 self.error_for("privateKey"),
             ))
-            .child(field("Public Key", form::text_input(&self.public_key).into_any_element(), self.error_for("publicKey")))
+            .child(field("Public Key", form::input(&self.public_key).into_any_element(), self.error_for("publicKey")))
             // `DialogFooter className="flex items-center justify-between"`
             .child(
                 div()

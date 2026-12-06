@@ -5,12 +5,11 @@ use dokploy_api::routers::settings;
 use dokploy_api::schema::settings::GpuStatus;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::spinner;
 use crate::components::dashboard::shared::show_external_credentials::api_message;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Size};
-use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::icon::{Lucide, icon, spinner};
 use crate::components::ui::{card, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;

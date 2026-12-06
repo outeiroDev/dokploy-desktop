@@ -15,14 +15,13 @@ use serde_json::{Value, json};
 
 use crate::components::dashboard::application::schedules::handle_schedules::COMMON_CRON_EXPRESSIONS;
 use crate::components::dashboard::shared::combobox::{ComboItem, Combobox, ComboboxEvent};
-use crate::components::dashboard::shared::form;
 use crate::components::dashboard::shared::select_field::{self, State as SelectState};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
 use crate::components::ui::switch::switch;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -541,7 +540,7 @@ impl HandleBackup {
         state: &Entity<InputState>,
         desc: Option<&'static str>,
     ) -> Div {
-        form::item(form::label(label), form::input(state), desc, self.error(key))
+        form::field(form::label(label), form::input(state), desc, self.error(key))
     }
 }
 
@@ -568,7 +567,7 @@ impl Render for HandleBackup {
         let form_type = select_field::value(&self.database_type, cx);
 
         let services = compose.then(|| {
-            div().flex().flex_row().items_end().w_full().gap_4().child(form::item(
+            div().flex().flex_row().items_end().w_full().gap_4().child(form::field(
                 form::label("Service Name"),
                 div()
                     .flex()
@@ -615,10 +614,10 @@ impl Render for HandleBackup {
 
         let metadata = compose.then(|| {
             let user = || {
-                form::item(form::label("Database User"), form::input(&self.metadata.user), None, self.error("user"))
+                form::field(form::label("Database User"), form::input(&self.metadata.user), None, self.error("user"))
             };
             let password = || {
-                form::item(
+                form::field(
                     form::label("Database Password"),
                     form::input(&self.metadata.password),
                     None,
@@ -628,7 +627,7 @@ impl Render for HandleBackup {
             match form_type.as_str() {
                 "postgres" => div().child(user()),
                 "mariadb" | "mongo" => div().flex().flex_col().gap_4().child(user()).child(password()),
-                "mysql" => div().child(form::item(
+                "mysql" => div().child(form::field(
                     form::label("Root Password"),
                     form::input(&self.metadata.root_password),
                     None,
@@ -693,14 +692,14 @@ impl Render for HandleBackup {
             .pr_1()
             .when_some(self.services_error.clone(), |el, e| el.child(alert_block(AlertType::Warning, e)))
             .when(compose, |el| {
-                el.child(form::item(
+                el.child(form::field(
                     form::label("Database Type"),
                     select_field::select(&self.database_type, "Select a database type"),
                     None,
                     self.error("databaseType"),
                 ))
             })
-            .child(form::item(
+            .child(form::field(
                 div()
                     .flex()
                     .items_center()
@@ -725,7 +724,7 @@ impl Render for HandleBackup {
                 ))
             })
             .children(services)
-            .child(form::item(
+            .child(form::field(
                 form::label("Database"),
                 if locked_database {
                     form::disabled_input(form::value(&self.database, cx), false).into_any_element()
@@ -735,7 +734,7 @@ impl Render for HandleBackup {
                 None,
                 self.error("database"),
             ))
-            .child(form::item(
+            .child(form::field(
                 schedule_label,
                 div()
                     .flex()

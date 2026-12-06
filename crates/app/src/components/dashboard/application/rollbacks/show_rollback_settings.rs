@@ -9,11 +9,10 @@ use gpui_kit::*;
 use serde_json::json;
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
-use crate::components::dashboard::application::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::select::Select;
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::router::{self, Route, Settings};
 use crate::utils::api;

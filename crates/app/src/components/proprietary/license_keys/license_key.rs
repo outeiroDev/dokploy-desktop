@@ -8,14 +8,13 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::error_message;
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::ui::{self, fetch};
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{card, sonner, switch};
+use crate::components::ui::{card, form, sonner, switch};
 use crate::globals::{color, radius};
+use crate::utils::api::error_message;
 use crate::utils::session;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,7 +66,7 @@ impl LicenseKeySettings {
                 if let Ok(settings) = result {
                     this.enabled = Some(settings.enable_enterprise_features);
                     if !settings.license_key.is_empty() {
-                        form::set_input(&this.license_key, settings.license_key, window, cx);
+                        form::set_value(&this.license_key, settings.license_key, window, cx);
                     }
                 } else {
                     this.enabled.get_or_insert(false);
@@ -198,7 +197,7 @@ impl LicenseKeySettings {
                     Ok(()) => {
                         this.load_settings(window, cx);
                         this.load_have_valid(cx);
-                        form::set_input(&this.license_key, "", window, cx);
+                        form::set_value(&this.license_key, "", window, cx);
                         sonner::success("License key deactivated", None, cx);
                     }
                     Err(err) => {
@@ -282,7 +281,7 @@ impl LicenseKeySettings {
                     .flex_col()
                     .flex_1()
                     .child(div().mb_2().text_sm().font_weight(FontWeight::MEDIUM).child("License Key"))
-                    .child(form::text_input(&self.license_key)),
+                    .child(form::input(&self.license_key)),
             )
             .child(
                 div()

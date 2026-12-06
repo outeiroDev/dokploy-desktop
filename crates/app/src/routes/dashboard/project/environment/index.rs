@@ -18,24 +18,24 @@ use gpui_kit::component::popover::Popover;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::project::form::{self, FormSelect, FormSelectEvent, SelectOption};
-use crate::components::ui::dropdown_menu::{self as menu, Entry};
-use crate::components::shared::service_type_icon::{SERVICE_TYPE_OPTIONS, data_url_image, type_icon};
 use crate::components::dashboard::project::{
     add_ai_assistant, add_application, add_compose, add_database, add_import, add_template,
     advanced_environment_selector::AdvancedEnvironmentSelector, duplicate_project, environment_variables,
 };
 use crate::components::dashboard::projects::handle_project::OnSaved;
 use crate::components::dashboard::projects::project_environment;
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
 use crate::components::shared::advance_breadcrumb::{self, AdvanceBreadcrumb};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::date_tooltip::date_tooltip;
 use crate::components::shared::dialog_action;
+use crate::components::shared::service_type_icon::{SERVICE_TYPE_OPTIONS, data_url_image, type_icon};
 use crate::components::shared::status_tooltip::status_tooltip;
 use crate::components::ui::button::{Button, Size, Variant};
+use crate::components::ui::dropdown_menu::{self as menu, Entry};
 use crate::components::ui::icon::{Lucide, icon, trash_2};
 use crate::components::ui::select::{Select, SelectEvent};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, dialog, form, sonner};
 use crate::globals::{color, radius};
 use crate::router::{self, Route};
 use crate::utils::api::{self, Remote};
@@ -313,7 +313,7 @@ impl EnvironmentPage {
                     Err(err) => sonner::resolve(
                         toast,
                         sonner::Kind::Error,
-                        format!("Error {error} {}: {}", service.name, form::error_message(&err)),
+                        format!("Error {error} {}: {}", service.name, api::error_message(&err)),
                         cx,
                     ),
                 }
@@ -339,7 +339,7 @@ impl EnvironmentPage {
                 Err(err) => sonner::resolve(
                     toast,
                     sonner::Kind::Error,
-                    format!("Error deleting {}: {}", service.name, form::error_message(&err)),
+                    format!("Error deleting {}: {}", service.name, api::error_message(&err)),
                     cx,
                 ),
             })
@@ -373,7 +373,7 @@ impl EnvironmentPage {
                     Bulk::Delete { volumes } => routers::remove(&c, s.kind, &s.id, *volumes).await.map(drop),
                     Bulk::Move { target } => routers::move_to(&c, s.kind, &s.id, target).await,
                 };
-                results.push((s.id, r.map_err(|e| form::error_message(&anyhow::Error::from(e)))));
+                results.push((s.id, r.map_err(|e| api::error_message(&anyhow::Error::from(e)))));
             }
             Ok(results)
         });
@@ -480,7 +480,7 @@ impl EnvironmentPage {
             let is_compose = service.kind == ServiceKind::Compose;
             dialog
                 .w(px(512.))
-                .title(form::dialog_title("Delete Service", None))
+                .title(dialog::header("Delete Service", None))
                 .child(
                     div()
                         .flex()
@@ -543,7 +543,7 @@ impl EnvironmentPage {
             dialog
                 .w(px(512.))
                 .close_button(false)
-                .title(form::dialog_title("Delete Services", None))
+                .title(dialog::header("Delete Services", None))
                 .child(
                     div()
                         .flex()
@@ -588,7 +588,7 @@ impl EnvironmentPage {
         window.open_dialog(cx, move |dialog, _, _| {
             dialog
                 .w(px(512.))
-                .title(form::dialog_title("Move Services", None))
+                .title(dialog::header("Move Services", None))
                 .child(view.clone())
         });
     }
@@ -790,9 +790,9 @@ impl Render for MoveServices {
                             ),
                     )
                 } else {
-                    el.child(form::field(form::label("Target Project"), self.project.clone(), None))
+                    el.child(form::field(form::label("Target Project"), self.project.clone(), None, None))
                         .when(!target_project.is_empty(), |el| {
-                            el.child(form::field(form::label("Target Environment"), self.environment.clone(), None))
+                            el.child(form::field(form::label("Target Environment"), self.environment.clone(), None, None))
                         })
                 }
             })

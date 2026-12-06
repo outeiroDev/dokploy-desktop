@@ -12,12 +12,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::ui::{self, fetch};
-use crate::components::dashboard::application::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::select::{Select, SelectEvent};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -159,7 +158,7 @@ impl ConnectServer {
             return;
         }
         // `z.string().trim().min(1).max(100)`
-        let name = form::input_value(&self.name, cx);
+        let name = form::value_trimmed(&self.name, cx);
         if name.is_empty() {
             self.name_error = Some("Name is required");
             cx.notify();
@@ -377,7 +376,7 @@ impl Render for ConnectServer {
             .child(
                 form::item()
                     .child(form::label("Name"))
-                    .child(form::text_input(&self.name))
+                    .child(form::input(&self.name))
                     .when_some(self.name_error, |el, e| el.child(form::message(e))),
             )
             .child(

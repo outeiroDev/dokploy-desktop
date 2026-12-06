@@ -9,16 +9,15 @@ use gpui_kit::component::input::{InputState, Textarea, TextareaState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::Query;
 use super::banned_ips::{BannedIps, BannedIpsEvent};
+use super::Query;
 use super::section_header::{error_state, loading_state, section_header};
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::ui::{self, bordered};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::Button;
 use crate::components::ui::select::{Select, SelectEvent};
 use crate::components::ui::table::{self, Column};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{form, sonner, switch};
 use crate::globals::color;
 
 const JAIL_COLUMNS: [Column; 4] = [Column::flex(1.4), Column::flex(1.), Column::flex(1.), Column::flex(1.)];
@@ -52,7 +51,7 @@ impl Fail2banTab {
     pub fn new(server_id: String, can_edit: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = |value: &str, window: &mut Window, cx: &mut Context<Self>| {
             let state = form::input_state("", window, cx);
-            form::set_input(&state, value.to_string(), window, cx);
+            form::set_value(&state, value.to_string(), window, cx);
             state
         };
         let maxretry = input("5", window, cx);
@@ -115,11 +114,11 @@ impl Fail2banTab {
         let bantime = if data.config.is_some() { config.bantime } else { 3600 };
         let permanent = bantime == -1;
         let minutes = |secs: i64| ((secs as f64) / 60.).round() as i64;
-        form::set_input(&self.bantime_minutes, if permanent { 60 } else { minutes(bantime) }.to_string(), window, cx);
+        form::set_value(&self.bantime_minutes, if permanent { 60 } else { minutes(bantime) }.to_string(), window, cx);
         let findtime = if data.config.is_some() { config.findtime } else { 600 };
-        form::set_input(&self.findtime_minutes, minutes(findtime).to_string(), window, cx);
+        form::set_value(&self.findtime_minutes, minutes(findtime).to_string(), window, cx);
         let maxretry = if data.config.is_some() { config.maxretry } else { 5 };
-        form::set_input(&self.maxretry, maxretry.to_string(), window, cx);
+        form::set_value(&self.maxretry, maxretry.to_string(), window, cx);
         let ignore = config
             .ignoreip
             .iter()
@@ -136,7 +135,7 @@ impl Fail2banTab {
     }
 
     fn int(&mut self, field: Field, state: &Entity<InputState>, max: i64, cx: &App) -> i64 {
-        match form::input_value(state, cx).parse::<i64>() {
+        match form::value_trimmed(state, cx).parse::<i64>() {
             Ok(n) if (1..=max).contains(&n) => n,
             Ok(n) if n < 1 => {
                 self.errors.insert(field, "Number must be greater than or equal to 1");
@@ -235,7 +234,7 @@ impl Fail2banTab {
     fn number_field(&self, field: Field, title: Option<&'static str>, state: &Entity<InputState>, desc: Option<&'static str>) -> Div {
         form::item()
             .when_some(title, |el, t| el.child(form::label(t)))
-            .child(form::text_input(state).disabled(!self.can_edit))
+            .child(form::input(state).disabled(!self.can_edit))
             .when_some(desc, |el, d| el.child(form::description(d)))
             .when_some(self.errors.get(&field).copied(), |el, e| el.child(form::message(e)))
     }

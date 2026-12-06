@@ -12,12 +12,12 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::utils::bundled_icons::{BUNDLED_ICONS, BundledIcon};
-use crate::components::dashboard::application::form;
 use crate::components::ui::button::{Button, Size, Variant};
+use crate::components::ui::dropzone::dropzone;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
+use crate::utils::bundled_icons::{BUNDLED_ICONS, BundledIcon};
 use crate::utils::session::image_from_bytes;
 use crate::utils::{Callback, api};
 
@@ -350,7 +350,7 @@ impl Render for ShowIconSettings {
                             .text_color(color::muted_foreground())
                             .child("or upload a custom icon"),
                     )
-                    .child(form::dropzone(
+                    .child(dropzone(
                         "icon-dropzone",
                         "Drag & drop an icon or click to upload",
                         px(160.),

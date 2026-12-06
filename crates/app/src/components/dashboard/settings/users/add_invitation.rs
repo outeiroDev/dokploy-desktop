@@ -18,11 +18,11 @@ use crate::components::dashboard::settings::profile::profile_form::{
     STRONG_PASSWORD_MESSAGE, is_strong_password, is_valid_email,
 };
 use crate::components::dashboard::settings::shell;
-use crate::components::dashboard::shared::{form, select_field};
+use crate::components::dashboard::shared::select_field;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::utils::{api, session};
 
 pub type OnDone = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -287,27 +287,27 @@ impl Render for AddInvitation {
             .gap_4()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
             .when(!is_cloud, |el| {
-                el.child(form::item(
+                el.child(form::field(
                     form::label("Invite Method"),
                     select_field::select(&self.mode, "Select invite method"),
                     Some("Choose between invitation link flow or direct credentials provisioning"),
                     None,
                 ))
             })
-            .child(form::item(
+            .child(form::field(
                 form::label("Email"),
                 form::input(&self.email),
                 Some("This will be the email of the new user"),
                 self.email_error.map(SharedString::from),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Role"),
                 select_field::select(&self.role, "Select a role"),
                 Some("Select the role for the new user"),
                 None,
             ))
             .when(!is_cloud && mode == "invitation", |el| {
-                el.child(form::item(
+                el.child(form::field(
                     form::label("Email Provider"),
                     select_field::select(&self.notification, "Select an email provider"),
                     Some("Select the email provider to send the invitation"),
@@ -315,13 +315,13 @@ impl Render for AddInvitation {
                 ))
             })
             .when(!is_cloud && mode == "credentials", |el| {
-                el.child(form::item(
+                el.child(form::field(
                     form::label("Password"),
                     form::input(&self.password),
                     Some("The user can sign in with this password immediately"),
                     self.credential_errors.password.map(SharedString::from),
                 ))
-                .child(form::item(
+                .child(form::field(
                     form::label("Confirm Password"),
                     form::input(&self.confirm),
                     None,

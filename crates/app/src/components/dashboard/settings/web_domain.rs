@@ -9,13 +9,12 @@ use gpui_kit::*;
 use super::servers::actions::fix_certificate_conflicts::show_certificate_conflicts_hint;
 use super::web_server_settings::{self, WebServerSettingsQuery};
 use crate::components::dashboard::application::domains::handle_domain::{INVALID_HOSTNAME_MESSAGE, valid_hostname};
-use crate::components::dashboard::shared::form;
 use crate::components::dashboard::shared::select_field::{self, State as SelectState};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::switch::switch;
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -181,13 +180,13 @@ impl Render for WebDomain {
                 div()
                     .flex()
                     .gap_4()
-                    .child(div().flex_1().min_w_0().child(form::item(
+                    .child(div().flex_1().min_w_0().child(form::field(
                         form::label("Domain"),
                         form::input(&self.domain),
                         None,
                         self.errors.domain.map(Into::into),
                     )))
-                    .child(div().flex_1().min_w_0().child(form::item(
+                    .child(div().flex_1().min_w_0().child(form::field(
                         form::label("Let's Encrypt Email"),
                         form::input(&self.email),
                         None,
@@ -196,7 +195,7 @@ impl Render for WebDomain {
             )
             .child(https_box)
             .when(self.https, |el| {
-                el.child(form::item(
+                el.child(form::field(
                     form::label("Certificate Provider"),
                     select_field::select(&self.certificate, "Select a certificate"),
                     None,

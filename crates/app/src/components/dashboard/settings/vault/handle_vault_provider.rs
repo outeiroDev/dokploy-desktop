@@ -20,15 +20,13 @@ use gpui_kit::*;
 use regex::Regex;
 use serde_json::{Map, Value};
 
-use crate::components::dashboard::application::advanced::form::error_message;
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::{OnChange, ui};
 use crate::components::dashboard::shared::select_field::{self, State as SelectState};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::api::{self, error_message};
 
 /// `providerLabels` deste diálogo (o da lista di só "HashiCorp Vault").
 pub const PROVIDER_LABELS: [(&str, &str); 8] = [
@@ -539,7 +537,7 @@ impl HandleVaultProvider {
     fn reset(&mut self, provider: &VaultProvider, window: &mut Window, cx: &mut Context<Self>) {
         let values = VaultForm::from_provider(provider);
         for (key, state) in &self.inputs {
-            form::set_input(state, values.get(key).to_string(), window, cx);
+            form::set_value(state, values.get(key).to_string(), window, cx);
         }
         select_field::set_value(&self.scaleway_region, values.get("scalewayRegion"), window, cx);
         select_field::set_value(&self.provider, &values.provider_type, window, cx);
@@ -651,7 +649,7 @@ impl HandleVaultProvider {
         form::item()
             .flex_1()
             .child(form::label(label))
-            .child(form::text_input(&self.inputs[key]))
+            .child(form::input(&self.inputs[key]))
             .when_some(desc, |el, d| el.child(form::description(d)))
             .when_some(self.errors.get(key).copied(), |el, e| el.child(form::message(e)))
     }

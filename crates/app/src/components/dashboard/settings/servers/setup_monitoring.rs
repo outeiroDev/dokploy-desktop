@@ -10,12 +10,12 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::ui::{self, fetch};
-use crate::components::dashboard::application::form::{self, ComboOption, Combobox, ComboboxEvent};
+use crate::components::dashboard::application::combobox::{ComboOption, Combobox, ComboboxEvent};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -67,7 +67,7 @@ impl SetupMonitoring {
         let callback = format!("{url}/api/trpc/notification.receiveNotification");
         let field = |placeholder: &str, value: &str, window: &mut Window, cx: &mut Context<Self>| {
             let state = form::input_state(placeholder, window, cx);
-            form::set_input(&state, value.to_string(), window, cx);
+            form::set_value(&state, value.to_string(), window, cx);
             state
         };
         let server_refresh_rate = field("10", "20", window, cx);
@@ -170,19 +170,19 @@ impl SetupMonitoring {
     fn reset(&mut self, config: MetricsConfig, callback: &str, window: &mut Window, cx: &mut Context<Self>) {
         let s = &config.server;
         let num = |n: f64| if n.fract() == 0. { format!("{n:.0}") } else { n.to_string() };
-        form::set_input(&self.server_refresh_rate, num(s.refresh_rate), window, cx);
-        form::set_input(&self.port, num(s.port), window, cx);
+        form::set_value(&self.server_refresh_rate, num(s.refresh_rate), window, cx);
+        form::set_value(&self.port, num(s.port), window, cx);
         let token = if s.token.is_empty() { generate_token() } else { s.token.clone() };
-        form::set_input(&self.token, token, window, cx);
+        form::set_value(&self.token, token, window, cx);
         let url = if s.url_callback.is_empty() { callback.to_string() } else { s.url_callback.clone() };
-        form::set_input(&self.url_callback, url, window, cx);
+        form::set_value(&self.url_callback, url, window, cx);
         let retention = if s.retention_days == 0. { 5. } else { s.retention_days };
-        form::set_input(&self.retention_days, num(retention), window, cx);
-        form::set_input(&self.cpu, num(s.thresholds.cpu), window, cx);
-        form::set_input(&self.memory, num(s.thresholds.memory), window, cx);
+        form::set_value(&self.retention_days, num(retention), window, cx);
+        form::set_value(&self.cpu, num(s.thresholds.cpu), window, cx);
+        form::set_value(&self.memory, num(s.thresholds.memory), window, cx);
         let cron = if s.cron_job.is_empty() { "0 0 * * *".to_string() } else { s.cron_job.clone() };
-        form::set_input(&self.cron_job, cron, window, cx);
-        form::set_input(&self.container_refresh_rate, num(config.containers.refresh_rate), window, cx);
+        form::set_value(&self.cron_job, cron, window, cx);
+        form::set_value(&self.container_refresh_rate, num(config.containers.refresh_rate), window, cx);
         self.include = config.containers.services.include.clone();
         self.exclude = config.containers.services.exclude.clone();
         self.sync_pickers(cx);
@@ -212,7 +212,7 @@ impl SetupMonitoring {
     }
 
     fn number(&mut self, field: Field, state: &Entity<InputState>, min: f64, message: &'static str, cx: &App) -> f64 {
-        match form::input_value(state, cx).parse::<f64>() {
+        match form::value_trimmed(state, cx).parse::<f64>() {
             Ok(n) if n >= min => n,
             _ => {
                 self.errors.insert(field, message);
@@ -241,7 +241,7 @@ impl SetupMonitoring {
         let memory = self.memory.clone();
         config.server.thresholds.memory =
             self.number(Field::Memory, &memory, 0., "Number must be greater than or equal to 0", cx);
-        config.server.cron_job = form::input_value(&self.cron_job, cx);
+        config.server.cron_job = form::value_trimmed(&self.cron_job, cx);
         if config.server.cron_job.is_empty() {
             self.errors.insert(Field::CronJob, "Cron Job is required");
         }
@@ -250,7 +250,7 @@ impl SetupMonitoring {
             return;
         }
         config.server.token = self.token.read(cx).value().to_string();
-        config.server.url_callback = form::input_value(&self.url_callback, cx);
+        config.server.url_callback = form::value_trimmed(&self.url_callback, cx);
         config.containers.services.include = self.include.clone();
         config.containers.services.exclude = self.exclude.clone();
 
@@ -278,7 +278,7 @@ impl SetupMonitoring {
     fn field(&self, field: Field, title: &'static str, state: &Entity<InputState>, desc: &'static str) -> Div {
         form::item()
             .child(form::label(title))
-            .child(form::text_input(state))
+            .child(form::input(state))
             .child(form::description(desc))
             .when_some(self.errors.get(&field).copied(), |el, e| el.child(form::message(e)))
     }
@@ -341,7 +341,7 @@ impl Render for SetupMonitoring {
                 div()
                     .flex()
                     .gap_2()
-                    .child(div().flex_1().child(form::text_input(&self.token).mask_toggle()))
+                    .child(div().flex_1().child(form::input(&self.token).mask_toggle()))
                     .child(
                         ui::with_tooltip(
                             "generate-token-tip",
@@ -350,7 +350,7 @@ impl Render for SetupMonitoring {
                                 .variant(Variant::Outline)
                                 .size(Size::Icon)
                                 .on_click(cx.listener(|this, _, window, cx| {
-                                    form::set_input(&this.token, generate_token(), window, cx);
+                                    form::set_value(&this.token, generate_token(), window, cx);
                                     sonner::success("Token generated successfully", None, cx);
                                 }))
                                 .child(icon(Lucide::RefreshCw)),
@@ -429,7 +429,7 @@ impl Render for SetupMonitoring {
                     .child(
                         form::item()
                             .child(form::label("Metrics Callback URL"))
-                            .child(form::text_input(&self.url_callback))
+                            .child(form::input(&self.url_callback))
                             .child(form::description("URL where metrics will be sent")),
                     )
                     .child(

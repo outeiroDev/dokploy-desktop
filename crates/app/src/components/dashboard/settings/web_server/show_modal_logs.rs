@@ -7,8 +7,8 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::docker::logs::docker_logs_id::DockerLogsId;
-use crate::components::dashboard::shared::form;
 use crate::components::dashboard::shared::select_field::{self, State as SelectState};
+use crate::components::ui::form;
 use crate::globals::color;
 use crate::utils::api;
 

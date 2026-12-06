@@ -4,10 +4,11 @@ use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::project::form::{self, generate_password};
 use crate::components::ui::button::{Button, Size, Variant};
+use crate::components::ui::form;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::color;
+use crate::utils::password::generate_password;
 
 pub const MIN_PASSPHRASE_LENGTH: usize = 12;
 

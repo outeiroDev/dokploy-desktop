@@ -6,7 +6,9 @@ use serde_json::{Map, Value};
 use super::labels_form::kv_rows;
 use super::{KvRows, actions, add_button, save};
 use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form::{self, FormSelect, OnError, SelectOption};
+use crate::components::dashboard::shared::form_select::{FormSelect, SelectOption};
+use crate::components::ui::form;
+use crate::utils::api::OnError;
 
 const LOG_DRIVERS: &[&str] = &[
     "json-file", "local", "none", "syslog", "journald", "gelf", "fluentd", "awslogs", "splunk",
@@ -30,7 +32,7 @@ impl LogDriverForm {
         let current = service.read(cx).field("logDriverSwarm").cloned();
         if let Some(ld) = current {
             let driver = ld.get("Name").and_then(Value::as_str).map(str::to_string);
-            name.update(cx, |s, cx| s.set_value(driver.as_deref(), cx));
+            name.update(cx, |s, cx| s.set_value(driver.clone().unwrap_or_default(), cx));
             options.reset_from(ld.get("Options"), window, cx);
         }
         Self {
@@ -43,7 +45,7 @@ impl LogDriverForm {
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let options = self.options.to_object(cx);
-        let value = match self.name.read(cx).value() {
+        let value = match self.name.read(cx).selected() {
             Some(name) if !name.is_empty() => {
                 let mut object = Map::new();
                 object.insert("Name".into(), name.into());
@@ -79,7 +81,7 @@ impl Render for LogDriverForm {
             .flex()
             .flex_col()
             .gap_4()
-            .child(form::item_described(
+            .child(form::field_described(
                 "Driver",
                 "Log driver for the service containers. Leave empty to use the Docker daemon default.",
                 self.name.clone(),
@@ -108,7 +110,7 @@ impl Render for LogDriverForm {
                 self.pending,
                 cx,
                 |this: &mut Self, _, cx| {
-                    this.name.update(cx, |s, cx| s.set_value(None, cx));
+                    this.name.update(cx, |s, cx| s.set_value("", cx));
                     this.options.rows.clear();
                 },
                 |this, window, cx| this.submit(window, cx),

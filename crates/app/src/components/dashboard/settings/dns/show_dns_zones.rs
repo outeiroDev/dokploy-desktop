@@ -9,7 +9,6 @@ use dokploy_api::schema::dns_provider::DnsZone;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::project::form::error_message;
 use crate::components::dashboard::settings::servers::ui::{self, fetch};
 use crate::components::layouts::side;
 use crate::components::shared::alert_block::{AlertType, alert_block};
@@ -18,7 +17,7 @@ use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::{color, radius};
 use crate::router::{self, Route, Settings};
-use crate::utils::api::Remote;
+use crate::utils::api::{Remote, error_message};
 
 /// Columnas de `grid-cols-[repeat(auto-fill,minmax(min,1fr))]` nun ancho `width`.
 pub fn auto_fill_cols(width: f32, min: f32, gap: f32) -> usize {

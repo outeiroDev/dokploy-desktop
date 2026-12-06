@@ -11,12 +11,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
-use crate::components::dashboard::application::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::select::Select;
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -116,9 +115,9 @@ impl AddPreviewDomain {
             cx.spawn_in(window, async move |this, cx| {
                 if let Ok(d) = request.await {
                     this.update_in(cx, |this, window, cx| {
-                        form::set_input(&this.host, d.host.clone(), window, cx);
-                        form::set_input(&this.path, d.path.clone().unwrap_or_default(), window, cx);
-                        form::set_input(&this.port, d.port.map(|p| p.to_string()).unwrap_or_default(), window, cx);
+                        form::set_value(&this.host, d.host.clone(), window, cx);
+                        form::set_value(&this.path, d.path.clone().unwrap_or_default(), window, cx);
+                        form::set_value(&this.port, d.port.map(|p| p.to_string()).unwrap_or_default(), window, cx);
                         this.https = d.https;
                         let certificate = d.certificate_type.clone().unwrap_or_else(|| "none".into());
                         this.certificate.update(cx, |s, cx| {
@@ -164,7 +163,7 @@ impl AddPreviewDomain {
             this.update_in(cx, |this, window, cx| {
                 this.generating = false;
                 match result {
-                    Ok(host) => form::set_input(&this.host, host, window, cx),
+                    Ok(host) => form::set_value(&this.host, host, window, cx),
                     Err(err) => {
                         sonner::error(format!("{err:#}"), cx);
                     }
@@ -181,8 +180,8 @@ impl AddPreviewDomain {
             return;
         }
         let host = self.host.read(cx).value().to_string();
-        let path = form::input_value(&self.path, cx);
-        let port = form::input_value(&self.port, cx);
+        let path = form::value_trimmed(&self.path, cx);
+        let port = form::value_trimmed(&self.port, cx);
         self.host_error = if host.is_empty() {
             Some("Add a hostname")
         } else if host != host.trim() {
@@ -275,7 +274,7 @@ impl Render for AddPreviewDomain {
                         div()
                             .flex()
                             .gap_2()
-                            .child(div().flex_1().child(form::text_input(&self.host)))
+                            .child(div().flex_1().child(form::input(&self.host)))
                             .when(can_generate, |el| {
                                 el.child(
                                     div()

@@ -10,12 +10,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::add_volumes::MountFields;
-use crate::components::dashboard::application::advanced::form::{self, error_message};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
-use crate::utils::api;
+use crate::components::ui::{dialog, form, sonner};
+use crate::utils::api::{self, error_message};
 
 pub struct UpdateVolume {
     service: Entity<ServiceData>,
@@ -35,7 +34,7 @@ pub fn open(service: Entity<ServiceData>, mount_id: String, mount_type: String, 
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(768.))
-            .title(form::dialog_title("Update", Some("Update the mount".into())))
+            .title(dialog::header("Update", Some("Update the mount".into())))
             .child(
                 view.clone(),
             )
@@ -65,11 +64,11 @@ impl UpdateVolume {
             };
             this.update_in(cx, |this, window, cx| {
                 let f = &this.fields;
-                form::set(&f.host_path, mount.host_path.clone().unwrap_or_default(), window, cx);
-                form::set(&f.volume_name, mount.volume_name.clone().unwrap_or_default(), window, cx);
-                form::set(&f.file_path, mount.file_path.clone().unwrap_or_default(), window, cx);
+                form::set_value(&f.host_path, mount.host_path.clone().unwrap_or_default(), window, cx);
+                form::set_value(&f.volume_name, mount.volume_name.clone().unwrap_or_default(), window, cx);
+                form::set_value(&f.file_path, mount.file_path.clone().unwrap_or_default(), window, cx);
                 let mount_path = if is_file && compose { "/".to_string() } else { mount.mount_path.clone() };
-                form::set(&f.mount_path, mount_path, window, cx);
+                form::set_value(&f.mount_path, mount_path, window, cx);
                 if is_file {
                     // `diskContent ?? (data.content || "")`
                     let content = disk.clone().flatten().or(mount.content.clone()).unwrap_or_default();
@@ -153,7 +152,7 @@ impl Render for UpdateVolume {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let compose = self.service.read(cx).kind == ServiceKind::Compose;
         let t = self.mount_type.as_str();
-        let label = |text: &'static str| Some(form::label(text).into_any_element());
+        let label = |text: &'static str| form::label(text);
         let f = &self.fields;
         div()
             .flex()
@@ -167,13 +166,13 @@ impl Render for UpdateVolume {
                 ))
             })
             .when(t == "bind", |el| {
-                el.child(form::item(label("Host Path"), form::input(&f.host_path), None, self.error("hostPath")))
+                el.child(form::field(label("Host Path"), form::input(&f.host_path), None, self.error("hostPath")))
             })
             .when(t == "volume", |el| {
-                el.child(form::item(label("Volume Name"), form::input(&f.volume_name), None, self.error("volumeName")))
+                el.child(form::field(label("Volume Name"), form::input(&f.volume_name), None, self.error("volumeName")))
             })
             .when(t == "file", |el| {
-                el.child(form::item(
+                el.child(form::field(
                     label("Content"),
                     div()
                         .h_96()
@@ -183,7 +182,7 @@ impl Render for UpdateVolume {
                     None,
                     None,
                 ))
-                .child(form::item(
+                .child(form::field(
                     label("File Path"),
                     form::input(&f.file_path).disabled(true),
                     None,
@@ -191,7 +190,7 @@ impl Render for UpdateVolume {
                 ))
             })
             .when(!compose, |el| {
-                el.child(form::item(
+                el.child(form::field(
                     label("Mount Path (In the container)"),
                     form::input(&f.mount_path).disabled(self.reading_disk),
                     None,

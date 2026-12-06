@@ -13,11 +13,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use regex::Regex;
 
-use crate::components::dashboard::application::advanced::form;
 use crate::components::dashboard::settings::group_select::{Group, GroupSelect};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, form, sonner};
 use crate::utils::{Callback, api, session};
 
 const REGISTRY_URL_ERROR: &str = "Invalid registry URL. Please enter only the hostname (e.g., example.com or registry.example.com). Do not include protocol (https://) or paths.";
@@ -65,7 +65,7 @@ pub fn open(registry_id: Option<String>, on_saved: Callback, window: &mut Window
         // `sm:max-w-2xl`
         dialog
             .w(px(672.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Add an external registry",
                 Some("Fill in the following fields to add an external registry.".into()),
             ))
@@ -125,10 +125,10 @@ impl HandleRegistry {
             cx.spawn_in(window, async move |this, cx| {
                 if let Ok(r) = request.await {
                     this.update_in(cx, |this, window, cx| {
-                        form::set(&this.registry_name, r.registry_name, window, cx);
-                        form::set(&this.username, r.username, window, cx);
-                        form::set(&this.registry_url, r.registry_url, window, cx);
-                        form::set(&this.image_prefix, r.image_prefix.unwrap_or_default(), window, cx);
+                        form::set_value(&this.registry_name, r.registry_name, window, cx);
+                        form::set_value(&this.username, r.username, window, cx);
+                        form::set_value(&this.registry_url, r.registry_url, window, cx);
+                        form::set_value(&this.image_prefix, r.image_prefix.unwrap_or_default(), window, cx);
                     })
                     .ok();
                 }
@@ -218,7 +218,7 @@ impl HandleRegistry {
                         window.close_dialog(cx);
                     }
                     Err(err) => {
-                        this.error = Some(form::error_message(&err).into());
+                        this.error = Some(api::error_message(&err).into());
                         sonner::error(
                             if editing { "Error updating a registry" } else { "Error adding a registry" },
                             cx,
@@ -281,7 +281,7 @@ impl HandleRegistry {
                         sonner::error("Registry Test Failed", cx);
                     }
                     Err(err) => {
-                        this.error = Some(form::error_message(&err).into());
+                        this.error = Some(api::error_message(&err).into());
                         sonner::error("Error testing the registry", cx);
                     }
                 }
@@ -301,7 +301,7 @@ impl HandleRegistry {
         let value = self.server.read(cx).value().to_string();
         let selected = self.servers.iter().find(|s| s.server_id == value).filter(|_| value != "none");
         let text = match selected {
-            Some(s) => form::rich(&[
+            Some(s) => layout::rich(&[
                 ("Authentication will be performed on ", false),
                 (&s.name, true),
                 (". This registry will be available on this server.", false),
@@ -325,7 +325,7 @@ impl Render for HandleRegistry {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let editing = self.registry_id.is_some();
         let is_cloud = session::session(cx).read(cx).is_cloud;
-        let label = |text: &'static str| Some(form::label(text).into_any_element());
+        let label = |text: &'static str| form::label(text);
 
         // `grid grid-cols-1 sm:grid-cols-2 gap-4`
         let row = |a: Div, b: Div| div().flex().gap_4().w_full().child(a.flex_1()).child(b.flex_1());
@@ -351,14 +351,14 @@ impl Render for HandleRegistry {
             .pr_1()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
             .child(row(
-                form::item(label("Registry Name"), form::input(&self.registry_name), None, self.error("registryName")),
-                form::item(label("Username"), form::input(&self.username), None, self.error("username")),
+                form::field(label("Registry Name"), form::input(&self.registry_name), None, self.error("registryName")),
+                form::field(label("Username"), form::input(&self.username), None, self.error("username")),
             ))
             .child(row(
                 password,
-                form::item(label("Image Prefix"), form::input(&self.image_prefix), None, None),
+                form::field(label("Image Prefix"), form::input(&self.image_prefix), None, None),
             ))
-            .child(form::item_described(
+            .child(form::field_described(
                 "Registry URL",
                 "Enter only the hostname (e.g., aws_account_id.dkr.ecr.us-west-2.amazonaws.com).",
                 form::input(&self.registry_url),

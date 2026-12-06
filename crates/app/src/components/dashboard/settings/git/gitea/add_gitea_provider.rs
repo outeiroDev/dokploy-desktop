@@ -10,10 +10,9 @@ use gpui_kit::*;
 
 use super::get_gitea_oauth_url;
 use crate::components::dashboard::settings::git::dialog::{self, Errors, OnSaved};
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -191,9 +190,9 @@ impl Render for AddGiteaProvider {
                         "After creating, you'll receive an ID and Secret, copy them and paste them below.",
                     )),
             )
-            .child(form::item(form::label("Name"), form::input(&self.name), None, error("name")))
-            .child(form::item(form::label("Gitea URL"), form::input(&self.gitea_url), None, error("giteaUrl")))
-            .child(form::item(
+            .child(form::field(form::label("Name"), form::input(&self.name), None, error("name")))
+            .child(form::field(form::label("Gitea URL"), form::input(&self.gitea_url), None, error("giteaUrl")))
+            .child(form::field(
                 form::label("Internal URL (Optional)"),
                 form::input(&self.gitea_internal_url),
                 Some(
@@ -201,14 +200,14 @@ impl Render for AddGiteaProvider {
                 ),
                 error("giteaInternalUrl"),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Redirect URI"),
                 form::disabled_input(self.webhook_url.clone(), false),
                 None,
                 None,
             ))
-            .child(form::item(form::label("Client ID"), form::input(&self.client_id), None, error("clientId")))
-            .child(form::item(
+            .child(form::field(form::label("Client ID"), form::input(&self.client_id), None, error("clientId")))
+            .child(form::field(
                 form::label("Client Secret"),
                 form::input(&self.client_secret),
                 None,

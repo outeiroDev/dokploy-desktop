@@ -15,14 +15,13 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use regex::Regex;
 
-use crate::components::dashboard::project::form::error_message;
 use crate::components::dashboard::settings::servers::{OnChange, ui};
-use crate::components::dashboard::shared::{form, select_field};
+use crate::components::dashboard::shared::select_field;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
-use crate::utils::api;
+use crate::utils::api::{self, error_message};
 
 /// `providerLabels`
 pub const PROVIDER_LABELS: [(&str, &str); 5] = [
@@ -412,7 +411,7 @@ impl HandleDnsProvider {
 
 /// `FormField` cun `Input` e descrición opcional.
 fn field(title: &'static str, state: &Entity<InputState>, desc: Option<&'static str>) -> Div {
-    form::item(form::label(title), form::input(state), desc, None)
+    form::field(form::label(title), form::input(state), desc, None)
 }
 
 impl Render for HandleDnsProvider {
@@ -475,7 +474,7 @@ impl Render for HandleDnsProvider {
                         "The first one lists your zones and has to be granted on its own: OVH matches rights per exact path, so /domain/zone/* does not cover it.",
                     );
                 vec![
-                    form::item(
+                    form::field(
                         form::label("API Endpoint"),
                         select_field::select(&self.endpoint, "Select an endpoint"),
                         None,
@@ -519,13 +518,13 @@ impl Render for HandleDnsProvider {
             .flex_col()
             .gap_4()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::item(
+            .child(form::field(
                 form::label("Name"),
                 form::input(&self.name),
                 None,
                 self.name_error.map(SharedString::from),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Provider"),
                 select_field::select(&self.provider_type, "Select a provider").disabled(editing),
                 None,

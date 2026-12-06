@@ -12,11 +12,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::passphrase_fields::{MIN_PASSPHRASE_LENGTH, passphrase_field, passphrase_input};
-use crate::components::dashboard::project::form::{self, FormSelect, FormSelectEvent, SelectOption};
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::{api, session};
 
@@ -50,10 +50,11 @@ pub fn open(on_imported: OnImported, window: &mut Window, cx: &mut App) {
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(672.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Import project",
                 Some(
-                    "Create a new project from a file exported from another Dokploy instance. Services are created but not deployed.",
+                    "Create a new project from a file exported from another Dokploy instance. Services are created but not deployed."
+                        .into(),
                 ),
             ))
             .child(
@@ -151,7 +152,7 @@ impl ImportProject {
                 match result {
                     Ok(preview) => this.preview = Some(preview),
                     Err(err) => {
-                        let message = form::error_message(&err);
+                        let message = api::error_message(&err);
                         sonner::error(if message.is_empty() { "Invalid bundle".into() } else { message }, cx);
                     }
                 }
@@ -187,7 +188,7 @@ impl ImportProject {
                         }
                     }
                     Err(err) => {
-                        let message = form::error_message(&err);
+                        let message = api::error_message(&err);
                         sonner::error(if message.is_empty() { "Import failed".into() } else { message }, cx);
                     }
                 }
@@ -234,14 +235,14 @@ impl Render for ImportProject {
                     .flex()
                     .flex_col()
                     .gap_4()
-                    .child(form::field(form::label("Export file"), file_input, None))
+                    .child(form::field(form::label("Export file"), file_input, None, None))
                     .child(passphrase_field("Passphrase", None, passphrase_input(&self.passphrase, false), None))
             }
             Some(preview) => div()
                 .flex()
                 .flex_col()
                 .gap_4()
-                .child(form::field(form::label("Server"), self.server.clone(), None))
+                .child(form::field(form::label("Server"), self.server.clone(), None, None))
                 .child(
                     div()
                         .flex()

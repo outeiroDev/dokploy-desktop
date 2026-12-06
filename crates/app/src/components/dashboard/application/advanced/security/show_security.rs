@@ -6,14 +6,14 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::*;
 
 use super::handle_security;
-use crate::components::dashboard::application::advanced::form::{self, OnError};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::Button;
-use crate::components::ui::card;
 use crate::components::ui::icon::Lucide;
+use crate::components::ui::{card, form};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::api::{self, OnError};
 
 struct Row {
     security_id: String,
@@ -84,7 +84,7 @@ impl ShowSecurity {
         self.removing = true;
         cx.notify();
         let request = api::call(cx, move |c| async move { security::delete(&c, &security_id).await });
-        form::mutate(
+        api::mutate(
             request,
             "Security deleted successfully",
             OnError::Toast("Error deleting security"),
@@ -131,10 +131,10 @@ impl ShowSecurity {
                     .flex_row()
                     .gap_2()
                     .child(
-                        form::edit_button(("security-edit", ix))
+                        layout::edit_button(("security-edit", ix))
                             .on_click(move |_, window, cx| handle_security::open(service.clone(), Some(id.clone()), window, cx)),
                     )
-                    .child(form::delete_button(("security-delete", ix)).loading(self.removing).on_click(
+                    .child(layout::delete_button(("security-delete", ix)).loading(self.removing).on_click(
                         move |_, window, cx| {
                             let (this, id) = (this.clone(), delete_id.clone());
                             dialog_action::confirm(
@@ -156,7 +156,7 @@ impl Render for ShowSecurity {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let has_rows = self.rows.as_ref().is_some_and(|r| !r.is_empty());
         let body = match &self.rows {
-            Some(rows) if rows.is_empty() => form::empty_state(
+            Some(rows) if rows.is_empty() => layout::empty_state(
                 Lucide::LockKeyhole,
                 "No security configured",
                 Some(self.add_button("add-security-empty").into_any_element()),
@@ -176,11 +176,11 @@ impl Render for ShowSecurity {
             .flex_wrap()
             .justify_between()
             .gap_4()
-            .child(form::header_text("Security", "Add basic auth to your application"));
+            .child(layout::header_text("Security", "Add basic auth to your application"));
         if has_rows {
             header = header.child(self.add_button("add-security"));
         }
-        form::card()
+        layout::card()
             .child(header)
             .child(card::card_content().flex().flex_col().gap_4().child(body))
     }

@@ -15,15 +15,14 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use regex::Regex;
 
-use crate::components::dashboard::project::form::error_message;
 use crate::components::dashboard::settings::servers::ui::fetch;
-use crate::components::dashboard::shared::{form, select_field};
+use crate::components::dashboard::shared::select_field;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
-use crate::utils::api;
+use crate::utils::api::{self, error_message};
 
 /// Laranxa de Cloudflare (`text-[#f6821f]`).
 pub fn cloudflare_orange() -> Hsla {
@@ -465,15 +464,15 @@ impl Render for DnsRecordPanel {
                     ),
             )
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::item(form::label("Type"), select_field::select(&self.kind, ""), None, None))
-            .child(form::item(
+            .child(form::field(form::label("Type"), select_field::select(&self.kind, ""), None, None))
+            .child(form::field(
                 form::label("Name"),
                 form::input(&self.name),
                 Some("Use @ for the root domain."),
                 self.errors.name.clone().map(SharedString::from),
             ))
             .when(kind == "A" && !self.suggestions.is_empty(), |el| {
-                el.child(form::item(
+                el.child(form::field(
                     form::label("Fill from server (optional)"),
                     select_field::select(&self.fill_from_server, "Select a server"),
                     None,
@@ -505,7 +504,7 @@ impl Render for DnsRecordPanel {
                         })),
                 )
             })
-            .child(form::item(
+            .child(form::field(
                 form::label("TTL (optional)"),
                 form::input(&self.ttl).disabled(automatic_ttl),
                 automatic_ttl.then_some("Proxied records always use automatic TTL."),

@@ -9,10 +9,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
-use crate::components::dashboard::application::form;
 use crate::components::ui::button::{Button, Variant};
+use crate::components::ui::dropzone::dropzone;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -34,14 +34,14 @@ impl SaveDragNDrop {
                 && let Some(path) = query.read(cx).data().map(|a| a.drop_build_path.clone().unwrap_or_default())
             {
                 this.loaded = true;
-                form::set_input(&this.build_path, path, window, cx);
+                form::set_value(&this.build_path, path, window, cx);
             }
         });
         let build_path = form::input_state("Build Path", window, cx);
         let mut loaded = false;
         if let Some(path) = query.read(cx).data().map(|a| a.drop_build_path.clone().unwrap_or_default()) {
             loaded = true;
-            form::set_input(&build_path, path, window, cx);
+            form::set_value(&build_path, path, window, cx);
         }
         Self {
             application_id,
@@ -76,7 +76,7 @@ impl SaveDragNDrop {
         self.pending = true;
         cx.notify();
         let id = self.application_id.clone();
-        let build_path = form::input_value(&self.build_path, cx);
+        let build_path = form::value_trimmed(&self.build_path, cx);
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("app.zip").to_string();
         let request = api::call(cx, move |c| async move {
             application::drop_deployment(&c, &id, Some(&build_path), &name, bytes).await
@@ -115,7 +115,7 @@ impl Render for SaveDragNDrop {
             .child(
                 form::item()
                     .child(form::label("Zip file"))
-                    .child(form::dropzone("zip-dropzone", "Drop files or click here", px(384.), move |path, _, cx| {
+                    .child(dropzone("zip-dropzone", "Drop files or click here", px(384.), move |path, _, cx| {
                         weak.update(cx, |this, cx| this.set_file(path, cx)).ok();
                     }))
                     .when_some(self.zip.clone(), |el, (path, size)| {

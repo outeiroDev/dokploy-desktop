@@ -9,11 +9,10 @@ use gpui_kit::*;
 use serde_json::{Map, Value};
 
 use super::database::{self, DatabaseSpec, DatabaseStore};
-use super::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -134,13 +133,13 @@ impl Render for UpdateDatabase {
             .flex_col()
             .gap_4()
             .when_some(self.error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::item(
+            .child(form::field(
                 form::label("Name"),
                 form::input(&self.name),
                 None,
                 self.name_error.then(|| "Name is required".into()),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Description"),
                 Textarea::new(&self.description)
                     .min_h(px(64.))

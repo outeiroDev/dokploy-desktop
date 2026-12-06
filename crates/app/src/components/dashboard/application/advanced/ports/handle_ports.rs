@@ -7,14 +7,13 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::{
-    self, FormSelect, FormSelectEvent, SelectOption, error_message,
-};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
-use crate::utils::api;
+use crate::components::ui::{dialog, form, sonner};
+use crate::utils::api::{self, error_message};
 
 pub struct HandlePorts {
     service: Entity<ServiceData>,
@@ -35,7 +34,7 @@ pub fn open(service: Entity<ServiceData>, port_id: Option<String>, window: &mut 
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(512.))
-            .title(form::dialog_title(
+            .title(dialog::header(
                 "Ports",
                 Some("Ports are used to expose your application to the internet.".into()),
             ))
@@ -62,13 +61,13 @@ impl HandlePorts {
             vec![SelectOption::new("ingress", "Ingress"), SelectOption::new("host", "Host")],
             cx,
         );
-        publish_mode.update(cx, |s, cx| s.set_value(Some("ingress"), cx));
+        publish_mode.update(cx, |s, cx| s.set_value("ingress", cx));
         let protocol = FormSelect::build(
             "Select a protocol",
             vec![SelectOption::new("tcp", "TCP"), SelectOption::new("udp", "UDP")],
             cx,
         );
-        protocol.update(cx, |s, cx| s.set_value(Some("tcp"), cx));
+        protocol.update(cx, |s, cx| s.set_value("tcp", cx));
         // `useWatch("publishMode")`: o aviso de Host.
         let subscription = cx.subscribe(&publish_mode, |_, _, _: &FormSelectEvent, cx| cx.notify());
 
@@ -77,11 +76,11 @@ impl HandlePorts {
             cx.spawn_in(window, async move |this, cx| {
                 if let Ok(p) = request.await {
                     this.update_in(cx, |this, window, cx| {
-                        form::set(&this.published_port, p.published_port.to_string(), window, cx);
-                        form::set(&this.target_port, p.target_port.to_string(), window, cx);
+                        form::set_value(&this.published_port, p.published_port.to_string(), window, cx);
+                        form::set_value(&this.target_port, p.target_port.to_string(), window, cx);
                         let mode = p.publish_mode.unwrap_or_else(|| "ingress".into());
-                        this.publish_mode.update(cx, |s, cx| s.set_value(Some(&mode), cx));
-                        this.protocol.update(cx, |s, cx| s.set_value(Some(&p.protocol), cx));
+                        this.publish_mode.update(cx, |s, cx| s.set_value(mode.clone(), cx));
+                        this.protocol.update(cx, |s, cx| s.set_value(p.protocol.clone(), cx));
                         cx.notify();
                     })
                     .ok();
@@ -117,9 +116,9 @@ impl HandlePorts {
             port_id: self.port_id.clone(),
             application_id: (!editing).then(|| self.service.read(cx).id.clone()),
             published_port,
-            publish_mode: self.publish_mode.read(cx).value().unwrap_or("ingress").to_string(),
+            publish_mode: self.publish_mode.read(cx).selected().unwrap_or("ingress").to_string(),
             target_port,
-            protocol: self.protocol.read(cx).value().unwrap_or("tcp").to_string(),
+            protocol: self.protocol.read(cx).selected().unwrap_or("tcp").to_string(),
         };
         self.pending = true;
         self.api_error = None;
@@ -155,21 +154,21 @@ impl HandlePorts {
 
 impl Render for HandlePorts {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let host = self.publish_mode.read(cx).value() == Some("host");
-        let label = |t: &'static str| Some(form::label(t).into_any_element());
+        let host = self.publish_mode.read(cx).selected() == Some("host");
+        let label = |t: &'static str| form::label(t);
         div()
             .flex()
             .flex_col()
             .gap_4()
             .when_some(self.api_error.clone(), |el, e| el.child(alert_block(AlertType::Error, e)))
-            .child(form::item(label("Published Port"), form::input(&self.published_port), None, self.errors[0].clone()))
-            .child(form::item(label("Published Port Mode"), self.publish_mode.clone(), None, None))
-            .child(form::item(label("Target Port"), form::input(&self.target_port), None, self.errors[1].clone()))
-            .child(form::item(label("Protocol"), self.protocol.clone(), None, None))
+            .child(form::field(label("Published Port"), form::input(&self.published_port), None, self.errors[0].clone()))
+            .child(form::field(label("Published Port Mode"), self.publish_mode.clone(), None, None))
+            .child(form::field(label("Target Port"), form::input(&self.target_port), None, self.errors[1].clone()))
+            .child(form::field(label("Protocol"), self.protocol.clone(), None, None))
             .when(host, |el| {
                 el.child(alert_block(
                     AlertType::Warning,
-                    form::rich(&[
+                    layout::rich(&[
                         ("Host Mode Limitation:", true),
                         (
                             " When using Host publish mode, Docker Swarm has limitations that prevent proper container updates during deployments. Old containers may not be replaced automatically. Consider using Ingress mode instead, or be prepared to manually stop/start the application after deployments.",

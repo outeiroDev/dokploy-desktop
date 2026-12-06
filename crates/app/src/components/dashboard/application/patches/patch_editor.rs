@@ -14,9 +14,9 @@ use serde_json::json;
 
 use super::create_file_dialog::{self, OnCreate};
 use super::show_patches::{ShowPatches, Target};
-use crate::components::dashboard::application::advanced::form;
+use crate::components::dashboard::shared::layout;
 use crate::components::ui::button::{Button, Size, Variant};
-use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::icon::{Lucide, icon, spinner};
 use crate::components::ui::{card, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
@@ -388,7 +388,7 @@ impl Render for PatchEditor {
 
         let mut tree: Vec<AnyElement> = Vec::new();
         let tree_body = match &self.directories {
-            None => div().flex().items_center().justify_center().py_8().child(form::spinner(px(24.))),
+            None => div().flex().items_center().justify_center().py_8().child(spinner(px(24.))),
             Some(Some(entries)) => {
                 self.render_tree(entries, 0, &mut tree, cx);
                 div().flex().flex_col().gap_1().children(tree)
@@ -397,7 +397,7 @@ impl Render for PatchEditor {
         };
 
         let parent = self.parent.clone();
-        form::card()
+        layout::card()
             .overflow_hidden()
             .child(
                 card::card_header()
@@ -485,7 +485,7 @@ impl Render for PatchEditor {
                                 .items_center()
                                 .justify_center()
                                 .h_full()
-                                .child(form::spinner(px(24.)))
+                                .child(spinner(px(24.)))
                                 .into_any_element()
                         } else if self.selected_file.is_some() {
                             div().size_full().child(Editor::new(&self.editor).h_full()).into_any_element()

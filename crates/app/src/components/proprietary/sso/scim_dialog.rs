@@ -11,12 +11,11 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::InputState;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::ui::{self, fetch};
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{self, Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 
 /// Abre o diálogo (`<ScimDialog>{children}</ScimDialog>`).
@@ -200,7 +199,7 @@ impl Render for ScimDialog {
                         div()
                             .flex()
                             .gap_2()
-                            .child(div().flex_1().child(form::text_input(&self.new_provider_id).font_family("monospace")))
+                            .child(div().flex_1().child(form::input(&self.new_provider_id).font_family("monospace")))
                             .child(
                                 Button::new("generate-scim-token")
                                     .size(Size::Sm)

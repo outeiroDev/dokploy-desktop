@@ -14,12 +14,11 @@ use serde_json::json;
 
 use super::handle_backup::COMPOSE_DATABASE_TYPES;
 use crate::components::dashboard::shared::combobox::{ComboItem, Combobox, ComboboxEvent};
-use crate::components::shared::drawer_logs::{self, DrawerLogs};
-use crate::components::dashboard::shared::form;
 use crate::components::dashboard::shared::select_field::{self, State as SelectState};
+use crate::components::shared::drawer_logs::{self, DrawerLogs};
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -500,13 +499,13 @@ impl Render for RestoreBackup {
             });
 
         let metadata = compose.then(|| {
-            let user = form::item(form::label("Database User"), form::input(&self.user), None, self.error("user"));
+            let user = form::field(form::label("Database User"), form::input(&self.user), None, self.error("user"));
             let password =
-                form::item(form::label("Database Password"), form::input(&self.password), None, self.error("password"));
+                form::field(form::label("Database Password"), form::input(&self.password), None, self.error("password"));
             match database_type.as_str() {
                 "postgres" => div().child(user),
                 "mariadb" | "mongo" => div().flex().flex_col().gap_4().child(user).child(password),
-                "mysql" => div().child(form::item(
+                "mysql" => div().child(form::field(
                     form::label("Root Password"),
                     form::input(&self.root_password),
                     None,
@@ -521,14 +520,14 @@ impl Render for RestoreBackup {
             .flex_col()
             .gap_4()
             .pr_1()
-            .child(form::item(
+            .child(form::field(
                 form::label("Destination"),
                 self.destination.clone(),
                 None,
                 self.error("destinationId"),
             ))
-            .child(form::item(file_label, self.file.clone(), None, self.error("backupFile")))
-            .child(form::item(
+            .child(form::field(file_label, self.file.clone(), None, self.error("backupFile")))
+            .child(form::field(
                 form::label("Database Name"),
                 if locked_name {
                     form::disabled_input(form::value(&self.database_name, cx), false).into_any_element()
@@ -539,13 +538,13 @@ impl Render for RestoreBackup {
                 self.error("databaseName"),
             ))
             .when(compose, |el| {
-                el.child(form::item(
+                el.child(form::field(
                     form::label("Database Type"),
                     select_field::select(&self.database_type, "Select database type"),
                     None,
                     None,
                 ))
-                    .child(form::item(
+                    .child(form::field(
                         form::label("Service Name"),
                         div()
                             .flex()

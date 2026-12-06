@@ -8,11 +8,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::settings::git::dialog::{self, Errors, OnSaved};
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::{api, session};
 
@@ -181,16 +180,16 @@ impl Render for AddBitbucketProvider {
                 "read:workspace:bitbucket",
                 "write:webhook:bitbucket",
             ]))
-            .child(form::item(form::label("Name"), form::input(&self.name), None, error("name")))
-            .child(form::item(
+            .child(form::field(form::label("Name"), form::input(&self.name), None, error("name")))
+            .child(form::field(
                 form::label("Bitbucket Username"),
                 form::input(&self.username),
                 None,
                 error("username"),
             ))
-            .child(form::item(form::label("Bitbucket Email"), form::input(&self.email), None, error("email")))
-            .child(form::item(form::label("API Token"), form::input(&self.api_token), None, error("apiToken")))
-            .child(form::item(
+            .child(form::field(form::label("Bitbucket Email"), form::input(&self.email), None, error("email")))
+            .child(form::field(form::label("API Token"), form::input(&self.api_token), None, error("apiToken")))
+            .child(form::field(
                 form::label("Workspace Name (optional)"),
                 form::input(&self.workspace_name),
                 None,

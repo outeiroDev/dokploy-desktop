@@ -19,10 +19,10 @@ use gpui_kit::*;
 use serde_json::{Map, Value};
 
 use crate::components::dashboard::settings::servers::ui;
-use crate::components::dashboard::shared::{form, select_field};
+use crate::components::dashboard::shared::select_field;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{form, sonner, switch};
 use crate::globals::color;
 use crate::utils::{Callback, api};
 

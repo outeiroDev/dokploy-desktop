@@ -18,12 +18,11 @@ use dokploy_api::routers::user;
 
 use super::avatar;
 use crate::components::dashboard::settings::shell;
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::avatar as ui_avatar;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::{sonner, switch};
+use crate::components::ui::{form, sonner, switch};
 use crate::globals::{color, radius};
 use crate::utils::{api, remote_image, session};
 
@@ -429,27 +428,27 @@ impl Render for ProfileForm {
                 .flex()
                 .flex_col()
                 .gap_4()
-                .child(form::item(form::label("First Name"), form::input(&self.first_name), None, None))
-                .child(form::item(form::label("Last Name"), form::input(&self.last_name), None, None))
-                .child(form::item(
+                .child(form::field(form::label("First Name"), form::input(&self.first_name), None, None))
+                .child(form::field(form::label("Last Name"), form::input(&self.last_name), None, None))
+                .child(form::field(
                     form::label("Email"),
                     form::input(&self.email),
                     None,
                     self.email_error.map(SharedString::from),
                 ))
-                .child(form::item(
+                .child(form::field(
                     form::label("Current Password"),
                     form::input(&self.current_password),
                     None,
                     None,
                 ))
-                .child(form::item(
+                .child(form::field(
                     form::label("Password"),
                     form::input(&self.password),
                     None,
                     self.password_error.map(SharedString::from),
                 ))
-                .child(form::item(form::label("Avatar"), self.avatars(cx), None, None))
+                .child(form::field(form::label("Avatar"), self.avatars(cx), None, None))
                 .when(is_cloud, |el| {
                     let checked = self.allow_impersonation;
                     el.child(

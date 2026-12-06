@@ -9,12 +9,11 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::handle_registry;
-use crate::components::dashboard::application::advanced::form;
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::Button;
-use crate::components::ui::card;
-use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::icon::{Lucide, icon, spinner};
+use crate::components::ui::{card, sonner};
 use crate::globals::{color, radius};
 use crate::utils::{Callback, api, session};
 
@@ -101,12 +100,12 @@ impl ShowRegistry {
     fn row(&self, ix: usize, r: &Registry, can_delete: bool, cx: &Context<Self>) -> Div {
         let edit = {
             let (id, on_saved) = (r.registry_id.clone(), self.on_saved(cx));
-            form::edit_button(("registry-edit", ix))
+            layout::edit_button(("registry-edit", ix))
                 .on_click(move |_, window, cx| handle_registry::open(Some(id.clone()), on_saved.clone(), window, cx))
         };
         let delete = can_delete.then(|| {
             let (this, id) = (cx.entity().downgrade(), r.registry_id.clone());
-            form::delete_button(("registry-delete", ix))
+            layout::delete_button(("registry-delete", ix))
                 .loading(self.removing)
                 .on_click(move |_, window, cx| {
                     let (this, id) = (this.clone(), id.clone());
@@ -171,7 +170,7 @@ impl Render for ShowRegistry {
                 .text_sm()
                 .text_color(color::muted_foreground())
                 .child("Loading...")
-                .child(form::spinner(px(16.))),
+                .child(spinner(px(16.))),
             Some(list) if list.is_empty() => div()
                 .flex()
                 .flex_col()

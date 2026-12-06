@@ -9,11 +9,11 @@ use gpui_kit::component::input::{Editor, EditorState, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form;
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
+use crate::components::ui::{dialog, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -95,7 +95,7 @@ pub fn trigger(id: &'static str, service: Entity<ServiceData>) -> Button {
 pub fn open(service: Entity<ServiceData>, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| AddVolumes::new(service, window, cx));
     window.open_dialog(cx, move |dialog, _, _| {
-        dialog.w(px(768.)).title(form::dialog_title("Volumes / Mounts", None)).child(
+        dialog.w(px(768.)).title(dialog::header("Volumes / Mounts", None)).child(
             view.clone(),
         )
     });
@@ -106,7 +106,7 @@ impl AddVolumes {
         let compose = service.read(cx).kind == ServiceKind::Compose;
         let fields = MountFields::new(window, cx);
         if compose {
-            form::set(&fields.mount_path, "/", window, cx);
+            form::set_value(&fields.mount_path, "/", window, cx);
         }
         Self {
             service,
@@ -204,7 +204,7 @@ impl Render for AddVolumes {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let compose = self.service.read(cx).kind == ServiceKind::Compose;
         let mount_type = self.mount_type;
-        let label = |t: &'static str| Some(form::label(t).into_any_element());
+        let label = |t: &'static str| form::label(t);
         let f = &self.fields;
         div()
             .flex()
@@ -220,7 +220,7 @@ impl Render for AddVolumes {
                         .gap_2()
                         .child("Make sure the host path is a valid path and exists in the host machine.")
                         .child(
-                            div().text_sm().text_color(color::muted_foreground()).child(form::rich(&[
+                            div().text_sm().text_color(color::muted_foreground()).child(layout::rich(&[
                                 ("Cluster Warning:", true),
                                 (
                                     " If you're using cluster features, bind mounts may cause deployment failures since the path must exist on all worker/manager nodes. Consider using external tools to distribute the folder across nodes or use named volumes instead.",
@@ -266,10 +266,10 @@ impl Render for AddVolumes {
                             .flex_col()
                             .gap_2()
                             .when(mount_type == "bind", |el| {
-                                el.child(form::item(label("Host Path"), form::input(&f.host_path), None, self.error("hostPath")))
+                                el.child(form::field(label("Host Path"), form::input(&f.host_path), None, self.error("hostPath")))
                             })
                             .when(mount_type == "volume", |el| {
-                                el.child(form::item(
+                                el.child(form::field(
                                     label("Volume Name"),
                                     form::input(&f.volume_name),
                                     None,
@@ -277,16 +277,16 @@ impl Render for AddVolumes {
                                 ))
                             })
                             .when(mount_type == "file", |el| {
-                                el.child(form::item(
+                                el.child(form::field(
                                     label("Content"),
                                     div().h_96().font_family("monospace").child(Editor::new(&f.content).h_full()),
                                     None,
                                     None,
                                 ))
-                                .child(form::item(label("File Path"), form::input(&f.file_path), None, self.error("filePath")))
+                                .child(form::field(label("File Path"), form::input(&f.file_path), None, self.error("filePath")))
                             })
                             .when(!compose, |el| {
-                                el.child(form::item(
+                                el.child(form::field(
                                     label("Mount Path (In the container)"),
                                     form::input(&f.mount_path),
                                     None,

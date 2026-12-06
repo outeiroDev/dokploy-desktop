@@ -15,15 +15,14 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::application::domains::dns_helper_modal::{DnsDomain, dns_helper_button};
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::{OnChange, ui};
-use crate::components::dashboard::shared::{form as shared_form, select_field};
+use crate::components::dashboard::shared::select_field;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::select::{Select, SelectEvent};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -141,9 +140,9 @@ impl ForwardAuthServers {
 
     fn new_form(&mut self, srv: &ServerStatus, window: &mut Window, cx: &mut Context<Self>) -> DomainForm {
         let host = form::input_state("auth.acme.com", window, cx);
-        form::set_input(&host, srv.auth_domain.clone().unwrap_or_default(), window, cx);
+        form::set_value(&host, srv.auth_domain.clone().unwrap_or_default(), window, cx);
         let resolver = form::input_state("Enter your custom certificate resolver", window, cx);
-        form::set_input(&resolver, srv.custom_cert_resolver.clone().unwrap_or_default(), window, cx);
+        form::set_value(&resolver, srv.custom_cert_resolver.clone().unwrap_or_default(), window, cx);
         let https = srv.https.unwrap_or(true);
         let cert = srv.certificate_type.clone().unwrap_or_else(|| "letsencrypt".into());
         // `value={f?.https ? f.certificateType : "none"}`
@@ -193,7 +192,7 @@ impl ForwardAuthServers {
                     Ok(host) => {
                         if let Some(f) = this.forms.get_mut(&key_of(server_id.as_deref())) {
                             f.https = false;
-                            form::set_input(&f.host, host, window, cx);
+                            form::set_value(&f.host, host, window, cx);
                             f.certificate.update(cx, |s, cx| s.set_value("none", cx));
                         }
                     }
@@ -339,7 +338,7 @@ impl ForwardAuthServers {
                                 div()
                                     .flex()
                                     .gap_2()
-                                    .child(div().flex_1().child(form::text_input(&f.host).font_family("monospace")))
+                                    .child(div().flex_1().child(form::input(&f.host).font_family("monospace")))
                                     .when(!host.is_empty() && !host.contains("sslip.io"), |el| {
                                         el.child(dns_helper_button(
                                             ("forward-auth-dns", index),
@@ -382,7 +381,7 @@ impl ForwardAuthServers {
                         .flex_col()
                         .gap_1()
                         .child(div().text_xs().font_weight(FontWeight::MEDIUM).child("Custom certificate resolver"))
-                        .child(form::text_input(&f.custom_cert_resolver)),
+                        .child(form::input(&f.custom_cert_resolver)),
                 )
             })
             .child(
@@ -408,7 +407,7 @@ impl ForwardAuthServers {
                             div()
                                 .flex()
                                 .gap_2()
-                                .child(div().flex_1().child(shared_form::disabled_input(url.clone(), false)))
+                                .child(div().flex_1().child(form::disabled_input(url.clone(), false)))
                                 .child(
                                     Button::new(("copy-callback", index))
                                         .variant(Variant::Outline)

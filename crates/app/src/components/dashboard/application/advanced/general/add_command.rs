@@ -5,11 +5,14 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
-use crate::components::dashboard::application::advanced::form::{self, InputList, OnError};
+use crate::components::dashboard::application::advanced::input_list::InputList;
 use crate::components::dashboard::application::advanced::{ServiceData, reload, update_service};
+use crate::components::dashboard::shared::layout;
 use crate::components::ui::button::{Button, Size, Variant};
-use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::{card, form};
+use crate::utils::api::OnError;
+use crate::utils::api;
 
 pub struct AddCommand {
     service: Entity<ServiceData>,
@@ -48,7 +51,7 @@ impl AddCommand {
             .and_then(Value::as_array)
             .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
             .unwrap_or_default();
-        form::set(&self.command, command, window, cx);
+        form::set_value(&self.command, command, window, cx);
         self.args.reset(&args, window, cx);
         cx.notify();
     }
@@ -68,7 +71,7 @@ impl AddCommand {
         self.pending = true;
         cx.notify();
         let request = update_service(&self.service, fields, cx);
-        form::mutate(
+        api::mutate(
             request,
             "Command Updated",
             OnError::Toast("Error updating the command"),
@@ -104,12 +107,12 @@ impl Render for AddCommand {
                 )
         });
 
-        form::card()
+        layout::card()
             .child(
                 card::card_header()
                     .flex_row()
                     .justify_between()
-                    .child(form::header_text(
+                    .child(layout::header_text(
                         "Run Command",
                         "Run a custom command in the container after the application initialized",
                     )),
@@ -121,7 +124,7 @@ impl Render for AddCommand {
                         .flex_col()
                         .gap_4()
                         .w_full()
-                        .child(form::item(Some(form::label("Command").into_any_element()), form::input(&self.command), None, None))
+                        .child(form::field(form::label("Command"), form::input(&self.command), None, None))
                         .child(
                             div()
                                 .flex()

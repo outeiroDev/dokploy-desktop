@@ -9,10 +9,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::settings::git::dialog::{self, Errors, OnSaved};
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::{api, session};
 
@@ -206,9 +205,9 @@ impl Render for AddGitlabProvider {
                         "After creating, you'll receive an Application ID and Secret, copy them and paste them below.",
                     )),
             )
-            .child(form::item(form::label("Name"), form::input(&self.name), None, error("name")))
-            .child(form::item(form::label("Gitlab URL"), form::input(&self.gitlab_url), None, error("gitlabUrl")))
-            .child(form::item(
+            .child(form::field(form::label("Name"), form::input(&self.name), None, error("name")))
+            .child(form::field(form::label("Gitlab URL"), form::input(&self.gitlab_url), None, error("gitlabUrl")))
+            .child(form::field(
                 form::label("Internal URL (Optional)"),
                 form::input(&self.gitlab_internal_url),
                 Some(
@@ -216,25 +215,25 @@ impl Render for AddGitlabProvider {
                 ),
                 error("gitlabInternalUrl"),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Redirect URI"),
                 form::disabled_input(self.webhook_url.clone(), false),
                 None,
                 None,
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Application ID"),
                 form::input(&self.application_id),
                 None,
                 error("applicationId"),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Application Secret"),
                 form::input(&self.application_secret),
                 None,
                 error("applicationSecret"),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Group Name (Optional, Comma-Separated List)"),
                 form::input(&self.group_name),
                 None,

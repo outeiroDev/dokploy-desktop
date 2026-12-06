@@ -15,13 +15,12 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use regex::Regex;
 
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::{OnChange, ui};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::tag_badge::{parse_hex, tag_badge};
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -113,7 +112,7 @@ impl HandleTag {
     ) -> Self {
         let name = form::input_state("e.g., Production, Client, Internal", window, cx);
         let color_input = form::input_state(DEFAULT_COLOR, window, cx);
-        form::set_input(&color_input, DEFAULT_COLOR, window, cx);
+        form::set_value(&color_input, DEFAULT_COLOR, window, cx);
         let subs = vec![
             cx.subscribe(&name, |_, _, e: &InputEvent, cx| {
                 if matches!(e, InputEvent::Change) {
@@ -142,8 +141,8 @@ impl HandleTag {
                 if let Ok(t) = request.await {
                     this.update_in(cx, |this, window, cx| {
                         let color = t.color.clone().unwrap_or_else(|| DEFAULT_COLOR.into());
-                        form::set_input(&this.name, t.name.clone(), window, cx);
-                        form::set_input(&this.color, color.clone(), window, cx);
+                        form::set_value(&this.name, t.name.clone(), window, cx);
+                        form::set_value(&this.color, color.clone(), window, cx);
                         this.color_value = color;
                         cx.notify();
                     })
@@ -229,7 +228,7 @@ impl Render for HandleTag {
             .child(
                 form::item()
                     .child(form::label("Name"))
-                    .child(form::text_input(&self.name))
+                    .child(form::input(&self.name))
                     .when_some(self.name_error, |el, e| el.child(form::message(e))),
             )
             .child(
@@ -260,7 +259,7 @@ impl Render for HandleTag {
                                 .flex_col()
                                 .flex_1()
                                 .gap_1()
-                                .child(form::text_input(&self.color))
+                                .child(form::input(&self.color))
                                 .child(form::description("Choose a color to easily identify this tag")),
                         ),
                 ),

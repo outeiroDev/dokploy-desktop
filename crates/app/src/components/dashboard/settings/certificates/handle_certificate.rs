@@ -11,15 +11,14 @@ use gpui_kit::component::input::{InputState, Textarea, TextareaState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::error_message;
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::settings::servers::{OnChange, ui};
 use crate::components::dashboard::shared::select_field::{self, State as SelectState};
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
+use crate::utils::api::error_message;
 use crate::utils::{api, session};
 
 const CERTIFICATE_DATA_HOLDER: &str = "-----BEGIN CERTIFICATE-----\nMIIFRDCCAyygAwIBAgIUEPOR47ys6VDwMVB9tYoeEka83uQwDQYJKoZIhvcNAQELBQAwGTEXMBUGA1UEAwwObWktZG9taW5pby5jb20wHhcNMjQwMzExMDQyNzU3WhcN\n------END CERTIFICATE-----";
@@ -121,7 +120,7 @@ impl HandleCertificate {
             cx.spawn_in(window, async move |this, cx| {
                 if let Ok(cert) = request.await {
                     this.update_in(cx, |this, window, cx| {
-                        form::set_input(&this.name, cert.name.clone(), window, cx);
+                        form::set_value(&this.name, cert.name.clone(), window, cx);
                         let (data, key) = (cert.certificate_data.clone(), cert.private_key.clone());
                         this.certificate_data.update(cx, |s, cx| s.set_value(data, window, cx));
                         this.private_key.update(cx, |s, cx| s.set_value(key, window, cx));

@@ -10,9 +10,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::database::{self, DatabaseStore};
-use super::form;
+use crate::components::shared::toggle_visibility_input::toggle_visibility_input;
 use crate::components::shared::update_database_password::{self, OnUpdate};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::select::disabled_select;
+use crate::components::ui::{card, form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -72,7 +73,7 @@ impl ShowInternalCredentials {
 
     /// `<ToggleVisibilityInput disabled value>`
     fn secret(&self, key: &'static str, value: impl Into<SharedString>, cx: &mut Context<Self>) -> Div {
-        form::toggle_visibility_input(
+        toggle_visibility_input(
             key,
             value,
             self.visible.contains(key),
@@ -158,7 +159,7 @@ impl Render for ShowInternalCredentials {
                 );
                 grid = grid
                     .child(field("User", form::copy_input("internal-user", user)))
-                    .child(field("Sqld Node", form::disabled_select(capitalize(&node))))
+                    .child(field("Sqld Node", disabled_select(capitalize(&node))))
                     .child(field("Password", div().flex().flex_row().gap_4().child(self.secret("password", password, cx))))
                     .child(
                         div()
@@ -170,7 +171,7 @@ impl Render for ShowInternalCredentials {
                             .child(field("Internal Admin Port (Container)", form::disabled_input("5000", false)).w_full()),
                     )
                     .child(field("Internal Host", form::copy_input("internal-host", data.app_name.clone())))
-                    .child(field("Enable Namespaces", form::disabled_select(capitalize(&namespaces))))
+                    .child(field("Enable Namespaces", disabled_select(capitalize(&namespaces))))
                     .child(field("Internal Connection URL ", self.secret("url", url, cx)).col_span(2))
                     .child(field("Internal Replication Connection URL ", self.secret("replication-url", replication, cx)).col_span(2));
             }

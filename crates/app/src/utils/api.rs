@@ -13,7 +13,9 @@ use std::future::Future;
 use std::sync::Arc;
 
 use dokploy_api::Client;
-use gpui_kit::{App, Global, SharedString};
+use gpui_kit::{App, Context, Global, SharedString, Window};
+
+use crate::components::ui::sonner;
 
 struct Api {
     client: Arc<Client>,
@@ -63,4 +65,63 @@ impl<T> From<anyhow::Result<T>> for Remote<T> {
             Err(err) => Self::Failed(format!("{err:#}").into()),
         }
     }
+}
+
+// --- Mutations ---
+
+/// `error.message` dun erro da API: o `message` do corpo JSON se o hai.
+pub fn error_message(err: &anyhow::Error) -> String {
+    if let Some(dokploy_api::Error::Api { body, .. }) = err.downcast_ref::<dokploy_api::Error>()
+        && let Ok(json) = serde_json::from_str::<serde_json::Value>(body)
+        && let Some(message) = json
+            .get("message")
+            .or_else(|| json.pointer("/error/message"))
+            .or_else(|| json.pointer("/error/json/message"))
+            .and_then(serde_json::Value::as_str)
+    {
+        return message.to_string();
+    }
+    format!("{err:#}")
+}
+
+
+/// Toast de erro dunha mutation: texto fixo ou, con `None`, a mensaxe da API.
+#[derive(Clone, Copy)]
+pub enum OnError {
+    Toast(&'static str),
+    Message,
+}
+
+/// Executa unha mutation: toast de éxito/erro e `done(this, ok)` ao acabar
+/// (limpar o `isPending`, recargar datos, pechar o diálogo...).
+pub fn mutate<T: 'static>(
+    request: impl Future<Output = anyhow::Result<()>> + 'static,
+    success: impl Into<SharedString>,
+    on_error: OnError,
+    window: &mut Window,
+    cx: &mut Context<T>,
+    done: impl FnOnce(&mut T, bool, &mut Window, &mut Context<T>) + 'static,
+) {
+    let success = success.into();
+    cx.spawn_in(window, async move |this, cx| {
+        let result = request.await;
+        this.update_in(cx, |this, window, cx| {
+            let ok = result.is_ok();
+            match result {
+                Ok(()) => {
+                    sonner::success(success, None, cx);
+                }
+                Err(err) => {
+                    match on_error {
+                        OnError::Toast(text) => sonner::error(text, cx),
+                        OnError::Message => sonner::error(error_message(&err), cx),
+                    };
+                }
+            }
+            done(this, ok, window, cx);
+            cx.notify();
+        })
+        .ok();
+    })
+    .detach();
 }

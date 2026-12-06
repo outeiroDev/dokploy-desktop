@@ -7,13 +7,14 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::{add_volumes, update_volume};
-use crate::components::dashboard::application::advanced::form::{self, OnError};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::shared::dialog_action;
 use crate::components::ui::card;
 use crate::components::ui::icon::Lucide;
 use crate::globals::color;
+use crate::utils::api::OnError;
 use crate::utils::{api, session};
 
 pub struct ShowVolumes {
@@ -59,7 +60,7 @@ impl ShowVolumes {
         self.removing = true;
         cx.notify();
         let request = api::call(cx, move |c| async move { mount::remove(&c, &mount_id).await });
-        form::mutate(
+        api::mutate(
             request,
             "Volume deleted successfully",
             OnError::Toast("Error deleting volume"),
@@ -73,9 +74,9 @@ impl ShowVolumes {
     }
 
     fn row(&self, ix: usize, m: &Mount, cx: &Context<Self>) -> Div {
-        let mut details = vec![form::detail("Mount Type", m.r#type.to_uppercase())];
+        let mut details = vec![layout::detail("Mount Type", m.r#type.to_uppercase())];
         match m.r#type.as_str() {
-            "volume" => details.push(form::detail("Volume Name", m.volume_name.clone().unwrap_or_default())),
+            "volume" => details.push(layout::detail("Volume Name", m.volume_name.clone().unwrap_or_default())),
             "file" => details.push(
                 div()
                     .flex()
@@ -90,25 +91,25 @@ impl ShowVolumes {
                             .child(clamp_lines(m.content.as_deref().unwrap_or_default(), 10)),
                     ),
             ),
-            "bind" => details.push(form::detail("Host Path", m.host_path.clone().unwrap_or_default())),
+            "bind" => details.push(layout::detail("Host Path", m.host_path.clone().unwrap_or_default())),
             _ => {}
         }
         if m.r#type == "file" {
-            details.push(form::detail("File Path", m.file_path.clone().unwrap_or_default()));
+            details.push(layout::detail("File Path", m.file_path.clone().unwrap_or_default()));
         }
-        details.push(form::detail("Mount Path", m.mount_path.clone()));
+        details.push(layout::detail("Mount Path", m.mount_path.clone()));
 
         let (service, id, mount_type) = (self.service.clone(), m.mount_id.clone(), m.r#type.clone());
         let this = cx.entity().downgrade();
         let delete_id = m.mount_id.clone();
         let mut actions = div().flex().flex_row().gap_1();
         if self.can_create {
-            actions = actions.child(form::edit_button(("volume-edit", ix)).on_click(move |_, window, cx| {
+            actions = actions.child(layout::edit_button(("volume-edit", ix)).on_click(move |_, window, cx| {
                 update_volume::open(service.clone(), id.clone(), mount_type.clone(), window, cx)
             }));
         }
         if self.can_delete {
-            actions = actions.child(form::delete_button(("volume-delete", ix)).loading(self.removing).on_click(
+            actions = actions.child(layout::delete_button(("volume-delete", ix)).loading(self.removing).on_click(
                 move |_, window, cx| {
                     let (this, id) = (this.clone(), delete_id.clone());
                     dialog_action::confirm(
@@ -123,7 +124,7 @@ impl ShowVolumes {
                 },
             ));
         }
-        form::list_row(details, actions)
+        layout::list_row(details, actions)
     }
 }
 
@@ -141,7 +142,7 @@ impl Render for ShowVolumes {
         let can_create = self.can_create;
 
         let body = match &list {
-            Some(l) if l.is_empty() => form::empty_state(
+            Some(l) if l.is_empty() => layout::empty_state(
                 Lucide::Package,
                 "No volumes/mounts configured",
                 can_create.then(|| add_volumes::trigger("add-volume-empty", self.service.clone()).into_any_element()),
@@ -164,14 +165,14 @@ impl Render for ShowVolumes {
                 ),
         };
 
-        form::card()
+        layout::card()
             .child(
                 card::card_header()
                     .flex_row()
                     .flex_wrap()
                     .justify_between()
                     .gap_4()
-                    .child(form::header_text(
+                    .child(layout::header_text(
                         "Volumes",
                         "If you want to persist data in this service use the following config to setup the volumes",
                     ))

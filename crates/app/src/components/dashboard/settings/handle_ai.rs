@@ -13,13 +13,13 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use regex::Regex;
 
-use crate::components::dashboard::application::form::{self as app_form, switch_card};
 use crate::components::dashboard::settings::servers::ui;
-use crate::components::dashboard::shared::{form, select_field};
+use crate::components::dashboard::shared::select_field;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
+use crate::components::ui::form::switch_card;
 use crate::components::ui::icon::{Lucide, icon};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::{Callback, api};
 
@@ -149,20 +149,20 @@ impl HandleAi {
         let options: Vec<(String, String)> =
             provider_options(&[]).into_iter().map(|p| (p.api_url, p.name)).collect();
         let provider = select_field::state("", options, window, cx);
-        let name = app_form::input_state("My OpenAI Config", window, cx);
-        let api_url = app_form::input_state("https://api.openai.com/v1", window, cx);
+        let name = form::input_state("My OpenAI Config", window, cx);
+        let api_url = form::input_state("https://api.openai.com/v1", window, cx);
         let api_key = cx.new(|cx| InputState::new(window, cx).placeholder("sk-...").masked(true));
-        let model = app_form::input_state("Enter model name (e.g. gpt-4o)", window, cx);
-        let model_search = app_form::input_state("Search or type a custom model...", window, cx);
+        let model = form::input_state("Enter model name (e.g. gpt-4o)", window, cx);
+        let model_search = form::input_state("Search or type a custom model...", window, cx);
 
         let subs = vec![
             cx.subscribe_in(&provider, window, |this, _, event: &select_field::Event, window, cx| {
                 let select_field::Event::Confirm(value) = event;
                 let Some(value) = value.clone() else { return };
                 if let Some(p) = provider_options(&this.custom_providers).into_iter().find(|p| p.api_url == value) {
-                    app_form::set_input(&this.name, p.name, window, cx);
-                    app_form::set_input(&this.api_url, p.api_url, window, cx);
-                    app_form::set_input(&this.model, "", window, cx);
+                    form::set_value(&this.name, p.name, window, cx);
+                    form::set_value(&this.api_url, p.api_url, window, cx);
+                    form::set_value(&this.model, "", window, cx);
                     this.refresh_models(window, cx);
                 }
             }),
@@ -199,10 +199,10 @@ impl HandleAi {
                 this.update_in(cx, |this, window, cx| {
                     // `form.reset(...)`
                     let api_url = if data.api_url.is_empty() { "https://api.openai.com/v1".into() } else { data.api_url };
-                    app_form::set_input(&this.name, data.name, window, cx);
-                    app_form::set_input(&this.api_url, api_url, window, cx);
-                    app_form::set_input(&this.api_key, data.api_key, window, cx);
-                    app_form::set_input(&this.model, data.model, window, cx);
+                    form::set_value(&this.name, data.name, window, cx);
+                    form::set_value(&this.api_url, api_url, window, cx);
+                    form::set_value(&this.api_key, data.api_key, window, cx);
+                    form::set_value(&this.model, data.model, window, cx);
                     this.is_enabled = data.is_enabled;
                     this.refresh_models(window, cx);
                 })
@@ -245,7 +245,7 @@ impl HandleAi {
             return;
         }
         if !form::value(&self.model, cx).is_empty() {
-            app_form::set_input(&self.model, "", window, cx);
+            form::set_value(&self.model, "", window, cx);
         }
         self.refresh_models(window, cx);
     }
@@ -303,9 +303,9 @@ impl HandleAi {
     }
 
     fn pick_model(&mut self, model: String, window: &mut Window, cx: &mut Context<Self>) {
-        app_form::set_input(&self.model, model, window, cx);
+        form::set_value(&self.model, model, window, cx);
         self.picker_open = false;
-        app_form::set_input(&self.model_search, "", window, cx);
+        form::set_value(&self.model_search, "", window, cx);
         cx.notify();
     }
 

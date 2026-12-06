@@ -15,6 +15,8 @@ use gpui_kit::*;
 use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::color;
+/// `toast.error(message)` / `error.message` dunha mutation.
+pub use crate::utils::api::error_message;
 
 /// `max-w-5xl` (64rem).
 pub fn max_w_5xl() -> Rems {
@@ -92,6 +94,3 @@ pub fn empty(glyph: Lucide, text: impl Into<SharedString>, min_h: Pixels) -> Div
         .child(icon(glyph).size_8().text_color(color::muted_foreground()))
         .child(div().text_base().text_color(color::muted_foreground()).child(text.into()))
 }
-
-/// `toast.error(message)` / `error.message` dunha mutation.
-pub use crate::components::dashboard::project::form::error_message;

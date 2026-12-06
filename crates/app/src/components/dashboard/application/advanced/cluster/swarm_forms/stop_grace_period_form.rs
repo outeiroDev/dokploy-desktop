@@ -5,8 +5,9 @@ use gpui_kit::*;
 use serde_json::Value;
 
 use super::{actions, save};
-use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form::{self, OnError};
+use crate::components::dashboard::application::advanced::{ServiceData, json_number_text, parse_number};
+use crate::components::ui::form;
+use crate::utils::api::OnError;
 
 pub struct StopGracePeriodForm {
     service: Entity<ServiceData>,
@@ -19,7 +20,7 @@ impl StopGracePeriodForm {
     pub fn new(service: Entity<ServiceData>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let value = form::input_state("30000000000", window, cx);
         let current = service.read(cx).field("stopGracePeriodSwarm").cloned();
-        form::set(&value, form::json_number_text(current.as_ref()), window, cx);
+        form::set_value(&value, json_number_text(current.as_ref()), window, cx);
         Self {
             service,
             value,
@@ -29,7 +30,7 @@ impl StopGracePeriodForm {
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let value = match form::parse_number(&form::value(&self.value, cx)) {
+        let value = match parse_number(&form::value(&self.value, cx)) {
             Ok(v) => v.unwrap_or(Value::Null),
             Err(e) => {
                 self.error = Some(e);
@@ -80,7 +81,7 @@ impl Render for StopGracePeriodForm {
                 cx,
                 |this: &mut Self, window, cx| {
                     this.error = None;
-                    form::set(&this.value, "", window, cx);
+                    form::set_value(&this.value, "", window, cx);
                 },
                 |this, window, cx| this.submit(window, cx),
             ))

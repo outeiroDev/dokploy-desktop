@@ -8,10 +8,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::components::dashboard::settings::git::dialog::{self, Errors, OnSaved};
-use crate::components::dashboard::shared::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::sonner;
+use crate::components::ui::{form, sonner};
 use crate::globals::color;
 use crate::utils::api;
 
@@ -168,20 +167,20 @@ impl Render for EditBitbucketProvider {
             .child(dialog::muted(
                 "Update your Bitbucket authentication. Use API Token for enhanced security (recommended) or App Password for legacy support.",
             ))
-            .child(form::item(form::label("Name"), form::input(&self.name), None, error("name")))
-            .child(form::item(
+            .child(form::field(form::label("Name"), form::input(&self.name), None, error("name")))
+            .child(form::field(
                 form::label("Bitbucket Username"),
                 form::input(&self.username),
                 None,
                 error("username"),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Email (Required for API Tokens)"),
                 form::input(&self.email),
                 None,
                 error("email"),
             ))
-            .child(form::item(
+            .child(form::field(
                 form::label("Workspace Name (Optional)"),
                 form::input(&self.workspace_name),
                 None,
@@ -202,13 +201,13 @@ impl Render for EditBitbucketProvider {
                             .mb_2()
                             .child("Authentication (Update to use API Token)"),
                     )
-                    .child(form::item(
+                    .child(form::field(
                         form::label("API Token (Recommended)"),
                         form::input(&self.api_token),
                         None,
                         None,
                     ))
-                    .child(form::item(
+                    .child(form::field(
                         form::label("App Password (Legacy - will be deprecated June 2026)"),
                         form::input(&self.app_password),
                         None,

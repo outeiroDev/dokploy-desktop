@@ -6,12 +6,12 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form;
-use crate::components::dashboard::application::form::switch_row;
 use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
+use crate::components::dashboard::shared::layout;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::Button;
-use crate::components::ui::{card, sonner};
+use crate::components::ui::form::switch_row;
+use crate::components::ui::{card, form, sonner};
 use crate::utils::api;
 
 pub struct AddCommandCompose {
@@ -73,7 +73,7 @@ impl AddCommandCompose {
         if self.loaded.as_ref() == Some(&saved) {
             return;
         }
-        form::set(&self.command, saved.0.clone(), window, cx);
+        form::set_value(&self.command, saved.0.clone(), window, cx);
         self.pull_images = saved.1;
         self.loaded = Some(saved);
         cx.notify();
@@ -119,12 +119,12 @@ impl Render for AddCommandCompose {
         let pull_images = self.pull_images;
         let default_command = self.default_command.clone().unwrap_or_default();
 
-        form::card()
+        layout::card()
             .child(
                 card::card_header()
                     .flex_row()
                     .justify_between()
-                    .child(form::header_text("Run Command", "Override a custom command to the compose file")),
+                    .child(layout::header_text("Run Command", "Override a custom command to the compose file")),
             )
             .child(
                 card::card_content().flex().flex_col().gap_4().child(
@@ -135,7 +135,7 @@ impl Render for AddCommandCompose {
                         .w_full()
                         .child(alert_block(
                             AlertType::Warning,
-                            div().child(form::rich(&[
+                            div().child(layout::rich(&[
                                 (
                                     "Modifying the default command may affect deployment stability, impacting logs and monitoring. Proceed carefully and test thoroughly. By default, the command starts with ",
                                     false,
@@ -153,7 +153,7 @@ impl Render for AddCommandCompose {
                                     el.child(switch_row(
                                         "compose-pull-images",
                                         "Pull latest images on deploy",
-                                        div().child(form::rich(&[
+                                        div().child(layout::rich(&[
                                             ("Adds ", false),
                                             ("--pull always", true),
                                             (
@@ -169,8 +169,8 @@ impl Render for AddCommandCompose {
                                         }),
                                     ))
                                 })
-                                .child(form::item(
-                                    Some(form::label("Command").into_any_element()),
+                                .child(form::field(
+                                    form::label("Command"),
                                     form::input(&self.command),
                                     None,
                                     None,

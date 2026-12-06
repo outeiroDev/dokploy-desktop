@@ -12,10 +12,9 @@ use gpui_kit::*;
 use dokploy_api::routers::user;
 
 use crate::components::dashboard::settings::shell;
-use crate::components::dashboard::shared::form;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::trash_2;
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::{api, session};
 

@@ -10,13 +10,12 @@ use gpui_kit::*;
 use serde_json::json;
 
 use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
-use crate::components::dashboard::application::form;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::badge::{Variant as BadgeVariant, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::Lucide;
 use crate::components::ui::select::{Select, SelectEvent};
-use crate::components::ui::{card, sonner};
+use crate::components::ui::{card, form, sonner};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
@@ -89,7 +88,7 @@ impl ShowBuildChooseForm {
             cx.subscribe_in(&railpack, window, |this, select, _: &SelectEvent, window, cx| {
                 if select.read(cx).value().as_ref() == "manual" {
                     this.manual_railpack = true;
-                    form::set_input(&this.railpack_manual, "", window, cx);
+                    form::set_value(&this.railpack_manual, "", window, cx);
                 }
                 cx.notify();
             }),
@@ -124,16 +123,16 @@ impl ShowBuildChooseForm {
         let current = app.build_type.as_deref().unwrap_or("nixpacks");
         self.build_type = BUILD_TYPES.iter().find(|(v, _)| *v == current).map_or("nixpacks", |(v, _)| *v);
         let text = |v: &Option<String>| v.clone().unwrap_or_default();
-        form::set_input(&self.dockerfile, text(&app.dockerfile), window, cx);
-        form::set_input(&self.docker_context_path, text(&app.docker_context_path), window, cx);
-        form::set_input(&self.docker_build_stage, text(&app.docker_build_stage), window, cx);
-        form::set_input(&self.heroku_version, text(&app.heroku_version), window, cx);
-        form::set_input(&self.publish_directory, text(&app.publish_directory), window, cx);
+        form::set_value(&self.dockerfile, text(&app.dockerfile), window, cx);
+        form::set_value(&self.docker_context_path, text(&app.docker_context_path), window, cx);
+        form::set_value(&self.docker_build_stage, text(&app.docker_build_stage), window, cx);
+        form::set_value(&self.heroku_version, text(&app.heroku_version), window, cx);
+        form::set_value(&self.publish_directory, text(&app.publish_directory), window, cx);
         self.is_static_spa = app.is_static_spa.unwrap_or(false);
         let version = app.railpack_version.clone().unwrap_or_else(|| DEFAULT_RAILPACK.into());
         if !RAILPACK_VERSIONS.contains(&version.as_str()) {
             self.manual_railpack = true;
-            form::set_input(&self.railpack_manual, version.clone(), window, cx);
+            form::set_value(&self.railpack_manual, version.clone(), window, cx);
         }
         self.railpack.update(cx, |s, cx| {
             *s = Select::new(version, 960.).placeholder("Select Railpack version").options(railpack_options());
@@ -144,7 +143,7 @@ impl ShowBuildChooseForm {
 
     fn railpack_version(&self, cx: &App) -> String {
         if self.manual_railpack {
-            form::input_value(&self.railpack_manual, cx)
+            form::value_trimmed(&self.railpack_manual, cx)
         } else {
             self.railpack.read(cx).value().to_string()
         }
@@ -236,7 +235,7 @@ fn described(label: &'static str, description: impl IntoElement, input: &Entity<
                 .child(form::label(label))
                 .child(form::description(description)),
         )
-        .child(form::text_input(input))
+        .child(form::input(input))
 }
 
 impl Render for ShowBuildChooseForm {
@@ -302,7 +301,7 @@ impl Render for ShowBuildChooseForm {
         card::card()
             .bg(transparent_black())
             .w_full()
-            .child(form::section_header("Build Type", "Select the way of building your code", Lucide::Cog))
+            .child(card::section_header("Build Type", "Select the way of building your code", Lucide::Cog))
             .child(
                 card::card_content()
                     .child(alert_block(
@@ -373,7 +372,7 @@ impl Render for ShowBuildChooseForm {
                                     form::item()
                                         .child(form::label("Railpack Version"))
                                         .when(self.manual_railpack, |el| {
-                                            el.child(form::text_input(&self.railpack_manual)).child(
+                                            el.child(form::input(&self.railpack_manual)).child(
                                                 div().child(
                                                     Button::new("railpack-predefined")
                                                         .variant(Variant::Outline)

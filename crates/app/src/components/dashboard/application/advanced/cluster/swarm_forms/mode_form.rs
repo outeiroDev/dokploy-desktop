@@ -6,8 +6,10 @@ use gpui_kit::*;
 use serde_json::{Value, json};
 
 use super::{actions, save};
-use crate::components::dashboard::application::advanced::ServiceData;
-use crate::components::dashboard::application::advanced::form::{self, FormSelect, FormSelectEvent, OnError, SelectOption};
+use crate::components::dashboard::application::advanced::{ServiceData, json_number_text};
+use crate::components::dashboard::shared::form_select::{FormSelect, FormSelectEvent, SelectOption};
+use crate::components::ui::form;
+use crate::utils::api::OnError;
 
 pub struct ModeForm {
     service: Entity<ServiceData>,
@@ -36,17 +38,17 @@ impl ModeForm {
         let current = this.service.read(cx).field("modeSwarm").cloned();
         if let Some(mode) = current {
             if let Some(replicated) = mode.get("Replicated") {
-                this.mode_type.update(cx, |s, cx| s.set_value(Some("Replicated"), cx));
-                form::set(&this.replicas, form::json_number_text(replicated.get("Replicas")), window, cx);
+                this.mode_type.update(cx, |s, cx| s.set_value("Replicated", cx));
+                form::set_value(&this.replicas, json_number_text(replicated.get("Replicas")), window, cx);
             } else if mode.get("Global").is_some() {
-                this.mode_type.update(cx, |s, cx| s.set_value(Some("Global"), cx));
+                this.mode_type.update(cx, |s, cx| s.set_value("Global", cx));
             }
         }
         this
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let value = match self.mode_type.read(cx).value() {
+        let value = match self.mode_type.read(cx).selected() {
             // "If no type is selected, send null to clear the database"
             None => Value::Null,
             Some("Replicated") => {
@@ -78,19 +80,19 @@ impl ModeForm {
 
 impl Render for ModeForm {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let replicated = self.mode_type.read(cx).value() == Some("Replicated");
+        let replicated = self.mode_type.read(cx).selected() == Some("Replicated");
         div()
             .flex()
             .flex_col()
             .gap_4()
-            .child(form::item_described(
+            .child(form::field_described(
                 "Mode Type",
                 "Choose between replicated or global service mode",
                 self.mode_type.clone(),
                 None,
             ))
             .when(replicated, |el| {
-                el.child(form::item_described(
+                el.child(form::field_described(
                     "Replicas",
                     "Number of replicas to run",
                     form::input(&self.replicas),
@@ -102,8 +104,8 @@ impl Render for ModeForm {
                 self.pending,
                 cx,
                 |this: &mut Self, window, cx| {
-                    this.mode_type.update(cx, |s, cx| s.set_value(None, cx));
-                    form::set(&this.replicas, "", window, cx);
+                    this.mode_type.update(cx, |s, cx| s.set_value("", cx));
+                    form::set_value(&this.replicas, "", window, cx);
                 },
                 |this, window, cx| this.submit(window, cx),
             ))

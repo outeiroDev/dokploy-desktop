@@ -9,11 +9,10 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::advanced::form::spinner;
 use crate::components::dashboard::shared::show_external_credentials::api_message;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Variant};
-use crate::components::ui::icon::{Lucide, icon};
+use crate::components::ui::icon::{Lucide, icon, spinner};
 use crate::components::ui::sonner;
 use crate::globals::{color, radius};
 use crate::utils::api;

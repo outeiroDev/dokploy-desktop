@@ -9,11 +9,10 @@ use dokploy_api::schema::docker::AppContainer;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::components::dashboard::application::form;
 use crate::components::dashboard::docker::logs::docker_logs_id::{DockerLogsId, PLACEHOLDER_CONTAINER_ID};
 use crate::components::dashboard::docker::logs::utils::resolve_container_selection;
 use crate::components::ui::select::{Select, SelectEvent};
-use crate::components::ui::{card, switch};
+use crate::components::ui::{card, form, switch};
 use crate::globals::{color, radius};
 use crate::utils::api;
 
