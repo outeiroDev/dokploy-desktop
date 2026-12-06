@@ -78,6 +78,8 @@ impl Render for SecuritySettings {
                                 div()
                                     .flex()
                                     .flex_col()
+                                    .flex_1()
+                                    .min_w_0()
                                     .gap_1()
                                     .child(form::label("Require identity verification for sensitive actions"))
                                     .child(form::description(
