@@ -16,6 +16,7 @@ use gpui_kit::*;
 #[derive(rust_embed::RustEmbed)]
 #[folder = "assets"]
 #[include = "icons/*.svg"]
+#[include = "vault-provider-icons/*.svg"]
 struct Own;
 
 pub struct Assets;
