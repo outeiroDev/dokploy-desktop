@@ -4,6 +4,7 @@ pub mod action_dialog;
 pub mod api;
 pub mod cluster;
 pub mod destination;
+pub mod dns;
 pub mod git;
 pub mod group_select;
 pub mod notifications;
