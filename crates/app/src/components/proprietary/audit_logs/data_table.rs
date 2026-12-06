@@ -185,6 +185,8 @@ impl DataTable {
         let calendar = cx.new(|cx| {
             let mut state = CalendarState::new(window, cx);
             state.set_number_of_months(2, window, cx);
+            // `mode="range"`
+            state.set_date(Date::Range(None, None), window, cx);
             state
         });
         let text_changed = |_: &mut Self, _: Entity<InputState>, e: &InputEvent, cx: &mut Context<Self>| {
