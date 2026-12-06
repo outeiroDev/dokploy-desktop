@@ -123,7 +123,7 @@ pub fn info(title: impl Into<SharedString>, cx: &mut App) -> usize {
 
 /// `toast.error(title, { description })`
 pub fn error_with(title: impl Into<SharedString>, description: Option<SharedString>, cx: &mut App) -> usize {
-    push(Kind::Error, title.into(), description, cx)
+    push(Kind::Error, title.into(), description, DEFAULT_DURATION, cx)
 }
 
 /// `toast.promise`: converte o aviso `loading` en éxito ou erro.
