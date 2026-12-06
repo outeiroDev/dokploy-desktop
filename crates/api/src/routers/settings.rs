@@ -27,6 +27,22 @@ pub async fn get_docker_disk_usage(
     client.query("settings.getDockerDiskUsage").await
 }
 
+/// `settings.updateRemoteServersOnly` (só self-hosted, enterprise).
+pub async fn update_remote_servers_only(client: &Client, remote_servers_only: bool) -> Result<()> {
+    client
+        .mutate::<_, Value>("settings.updateRemoteServersOnly", &json!({ "remoteServersOnly": remote_servers_only }))
+        .await
+        .map(drop)
+}
+
+/// `settings.updateEnforceSSO` (só self-hosted, enterprise).
+pub async fn update_enforce_sso(client: &Client, enforce_sso: bool) -> Result<()> {
+    client
+        .mutate::<_, Value>("settings.updateEnforceSSO", &json!({ "enforceSSO": enforce_sso }))
+        .await
+        .map(drop)
+}
+
 /// `settings.haveActivateRequests`: access log de Traefik activado.
 pub async fn have_activate_requests(client: &Client) -> Result<bool> {
     client.query("settings.haveActivateRequests").await
