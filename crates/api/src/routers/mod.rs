@@ -51,6 +51,7 @@ pub mod ssh_key;
 pub mod stripe;
 pub mod swarm;
 pub mod tag;
+pub mod telemetry_provider;
 pub mod transfer;
 pub mod user;
 pub mod volume_backups;

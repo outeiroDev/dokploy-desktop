@@ -1,9 +1,97 @@
-//! `apps/dokploy/server/api/routers/ai.ts` (o que usa o asistente de templates).
+//! `apps/dokploy/server/api/routers/ai.ts` (o asistente de templates e Settings > AI).
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 
+use crate::schema::ai::{Ai, AiCustomProvider, AiInput, Model};
 use crate::{Client, Result};
+
+/// `ai.one` (a `apiKey` vén enmascarada como `"********"`).
+pub async fn one(client: &Client, ai_id: &str) -> Result<Ai> {
+    client.query_with("ai.one", &[("aiId", ai_id)]).await
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModelsInput<'a> {
+    api_url: &'a str,
+    api_key: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ai_id: Option<&'a str>,
+}
+
+/// `ai.getModels`
+pub async fn get_models(client: &Client, api_url: &str, api_key: &str, ai_id: Option<&str>) -> Result<Vec<Model>> {
+    client
+        .query_with("ai.getModels", &ModelsInput { api_url, api_key, ai_id })
+        .await
+}
+
+/// `ai.create` (`apiCreateAi`)
+pub async fn create(client: &Client, input: &AiInput) -> Result<()> {
+    client.mutate::<_, Value>("ai.create", input).await.map(drop)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateInput<'a> {
+    ai_id: &'a str,
+    #[serde(flatten)]
+    input: &'a AiInput,
+}
+
+/// `ai.update` (`apiUpdateAi`)
+pub async fn update(client: &Client, ai_id: &str, input: &AiInput) -> Result<()> {
+    client
+        .mutate::<_, Value>("ai.update", &UpdateInput { ai_id, input })
+        .await
+        .map(drop)
+}
+
+/// `ai.delete`
+pub async fn delete(client: &Client, ai_id: &str) -> Result<()> {
+    client
+        .mutate::<_, Value>("ai.delete", &json!({ "aiId": ai_id }))
+        .await
+        .map(drop)
+}
+
+/// `ai.getCustomProviders`
+pub async fn get_custom_providers(client: &Client) -> Result<Vec<AiCustomProvider>> {
+    client.query("ai.getCustomProviders").await
+}
+
+/// `ai.saveCustomProviders` (`adminProcedure`).
+pub async fn save_custom_providers(client: &Client, providers: &[AiCustomProvider]) -> Result<()> {
+    client
+        .mutate::<_, Value>("ai.saveCustomProviders", &json!({ "providers": providers }))
+        .await
+        .map(drop)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TestInput<'a> {
+    api_url: &'a str,
+    api_key: &'a str,
+    model: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ai_id: Option<&'a str>,
+}
+
+/// `ai.testConnection`
+pub async fn test_connection(
+    client: &Client,
+    api_url: &str,
+    api_key: &str,
+    model: &str,
+    ai_id: Option<&str>,
+) -> Result<()> {
+    client
+        .mutate::<_, Value>("ai.testConnection", &TestInput { api_url, api_key, model, ai_id })
+        .await
+        .map(drop)
+}
 
 /// Elemento de `ai.getAll` (sen a API key).
 #[derive(Debug, Clone, Deserialize)]

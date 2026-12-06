@@ -2,6 +2,7 @@
 //! Só modelamos os campos que usa a UI; o resto ignórase ao deserializar.
 
 pub mod access_log;
+pub mod ai;
 pub mod application;
 pub mod backups;
 pub mod bitbucket;
@@ -37,6 +38,7 @@ pub mod service;
 pub mod settings;
 pub mod ssh_key;
 pub mod tag;
+pub mod telemetry_provider;
 pub mod user;
 pub mod volume_backups;
 
