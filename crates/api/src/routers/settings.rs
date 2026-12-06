@@ -254,6 +254,7 @@ pub async fn update_traefik(client: &Client, server_id: Option<&str>) -> Result<
 }
 
 /// `settings.certificateConflicts`: hosts cun certificado vello de Let's Encrypt.
+/// Non existe en Dokploy v0.31.8 (a app non o chama: ver `fix_certificate_conflicts.rs`).
 pub async fn certificate_conflicts(client: &Client, server_id: Option<&str>) -> Result<Vec<String>> {
     query_server::<Option<Vec<String>>>(client, "settings.certificateConflicts", server_id)
         .await
@@ -261,6 +262,7 @@ pub async fn certificate_conflicts(client: &Client, server_id: Option<&str>) -> 
 }
 
 /// `settings.fixCertificateConflicts`: devolve os hosts arranxados.
+/// Non existe en Dokploy v0.31.8 (a app non o chama: ver `fix_certificate_conflicts.rs`).
 pub async fn fix_certificate_conflicts(client: &Client, hosts: &[String], server_id: Option<&str>) -> Result<Vec<String>> {
     let mut input = server_input(server_id);
     input["hosts"] = json!(hosts);
