@@ -11,12 +11,15 @@ use std::time::Duration;
 use dokploy_api::routers::application;
 use dokploy_api::schema::application::Application;
 use gpui_kit::*;
+use serde_json::Value;
 
 use crate::utils::api;
 
 pub struct ApplicationQuery {
     application_id: String,
     data: Option<Application>,
+    /// A mesma resposta en JSON (a pestana Advanced le os campos por nome).
+    raw: Option<Value>,
     error: Option<SharedString>,
     _poll: Task<()>,
 }
@@ -56,6 +59,7 @@ impl ApplicationQuery {
         Self {
             application_id,
             data: None,
+            raw: None,
             error: None,
             _poll: poll,
         }
@@ -65,20 +69,29 @@ impl ApplicationQuery {
         self.data.as_ref()
     }
 
+    pub fn raw(&self) -> Option<&Value> {
+        self.raw.as_ref()
+    }
+
     pub fn error(&self) -> Option<&SharedString> {
         self.error.as_ref()
     }
 
-    /// Volve pedir `application.one` e notifica aos observadores.
+    /// Volve pedir `application.one` e notifica aos observadores (só se cambiou algo: o
+    /// poll de 5 s non debe resetear os formularios que observan a query).
     pub fn refetch(&mut self, cx: &mut Context<Self>) {
         let id = self.application_id.clone();
-        let request = api::call(cx, move |c| async move { application::one(&c, &id).await });
+        let request = api::call(cx, move |c| async move { application::one_value(&c, &id).await });
         cx.spawn(async move |this, cx| {
             let result = request.await;
             this.update(cx, |this, cx| {
-                match result {
-                    Ok(app) => {
-                        this.data = Some(app);
+                match result.and_then(|raw| Ok((serde_json::from_value::<Application>(raw.clone())?, raw))) {
+                    Ok((data, raw)) => {
+                        if this.raw.as_ref() == Some(&raw) && this.error.is_none() {
+                            return;
+                        }
+                        this.data = Some(data);
+                        this.raw = Some(raw);
                         this.error = None;
                     }
                     Err(err) => this.error = Some(format!("{err:#}").into()),
@@ -94,6 +107,8 @@ impl ApplicationQuery {
     pub fn update_local(&mut self, f: impl FnOnce(&mut Application), cx: &mut Context<Self>) {
         if let Some(app) = self.data.as_mut() {
             f(app);
+            // `raw` xa non coincide con `data`: o seguinte refetch aplícase sempre.
+            self.raw = None;
             cx.notify();
         }
     }

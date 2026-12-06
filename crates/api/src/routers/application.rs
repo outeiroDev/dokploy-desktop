@@ -146,6 +146,11 @@ pub async fn one(client: &Client, application_id: &str) -> Result<crate::schema:
     client.query_with("application.one", &ById { application_id }).await
 }
 
+/// `application.one` como JSON enteiro (para as tarxetas compartidas con compose e as bases de datos).
+pub async fn one_value(client: &Client, application_id: &str) -> Result<Value> {
+    client.query_with("application.one", &ById { application_id }).await
+}
+
 /// `application.update`: `input` leva `applicationId` e só os campos que cambian.
 pub async fn update(client: &Client, input: &Value) -> Result<()> {
     client.mutate::<_, Value>("application.update", input).await.map(drop)

@@ -22,48 +22,83 @@ use dokploy_api::schema::ServiceKind;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
+use crate::components::dashboard::application::application_query::{self, ApplicationQuery};
+use crate::components::dashboard::compose::compose_query::{self, ComposeQuery};
 use crate::components::dashboard::networks::assign_networks::AssignNetworks;
+use crate::components::dashboard::shared::database::DatabaseStore;
 use crate::router::Route;
 use crate::utils::api;
 
 /// `api.<tipo>.one({ <tipo>Id })` compartido entre as tarxetas dunha pestana.
+///
+/// Non pide nada pola súa conta: le a mesma query que a cabeceira da páxina
+/// (`application_query`, `compose_query` ou `DatabaseStore`), así que hai unha soa
+/// carga por servizo e gardar nunha tarxeta refresca tamén a cabeceira.
 pub struct ServiceData {
     pub kind: ServiceKind,
     pub id: String,
     /// `data` (JSON tal cal: cada tarxeta le os seus campos).
     pub data: Option<Value>,
-    _load: Option<Task<()>>,
+    source: Source,
+    _observe: Subscription,
+}
+
+enum Source {
+    Application(Entity<ApplicationQuery>),
+    Compose(Entity<ComposeQuery>),
+    Database(Entity<DatabaseStore>),
+}
+
+impl Source {
+    fn raw(&self, cx: &App) -> Option<Value> {
+        match self {
+            Source::Application(q) => q.read(cx).raw().cloned(),
+            Source::Compose(q) => q.read(cx).raw().cloned(),
+            Source::Database(s) => s.read(cx).raw.clone(),
+        }
+    }
 }
 
 impl ServiceData {
     pub fn new(kind: ServiceKind, id: String, cx: &mut App) -> Entity<Self> {
+        let source = match kind {
+            ServiceKind::Application => Source::Application(application_query::get(&id, cx)),
+            ServiceKind::Compose => Source::Compose(compose_query::get(&id, cx)),
+            _ => Source::Database(DatabaseStore::get(kind, &id, cx)),
+        };
         cx.new(|cx| {
-            let mut this = Self {
+            let observe = match &source {
+                Source::Application(q) => cx.observe(q, |this: &mut Self, _, cx| this.sync(cx)),
+                Source::Compose(q) => cx.observe(q, |this: &mut Self, _, cx| this.sync(cx)),
+                Source::Database(s) => cx.observe(s, |this: &mut Self, _, cx| this.sync(cx)),
+            };
+            let data = source.raw(cx);
+            Self {
                 kind,
                 id,
-                data: None,
-                _load: None,
-            };
-            this.reload(cx);
-            this
+                data,
+                source,
+                _observe: observe,
+            }
         })
+    }
+
+    /// Copia a resposta da query e avisa ás tarxetas só se cambiou.
+    fn sync(&mut self, cx: &mut Context<Self>) {
+        let raw = self.source.raw(cx);
+        if raw.is_some() && raw != self.data {
+            self.data = raw;
+            cx.notify();
+        }
     }
 
     /// `refetch()` / `utils.<tipo>.one.invalidate()`
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let (kind, id) = (self.kind, self.id.clone());
-        let request = api::call(cx, move |c| async move { routers::one_value(&c, kind, &id).await });
-        self._load = Some(cx.spawn(async move |this, cx| {
-            let result = request.await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(data) => this.data = Some(data),
-                    Err(err) => eprintln!("dokploy-desk: {}.one: {err:#}", kind.router()),
-                }
-                cx.notify();
-            })
-            .ok();
-        }));
+        match &self.source {
+            Source::Application(q) => q.update(cx, |q, cx| q.refetch(cx)),
+            Source::Compose(q) => q.update(cx, |q, cx| q.refetch(cx)),
+            Source::Database(s) => s.update(cx, |s, cx| s.reload(cx)),
+        }
     }
 
     /// Campo de `data` (`data?.<key>`), sen contar `null`.

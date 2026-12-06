@@ -87,10 +87,6 @@ macro_rules! per_kind {
 
 // --- Chamadas ao router de cada motor ---
 
-pub async fn one(c: &Client, kind: ServiceKind, id: &str) -> Result<Database> {
-    per_kind!(kind, m => m::one(c, id).await)
-}
-
 pub async fn start(c: &Client, kind: ServiceKind, id: &str) -> Result<()> {
     per_kind!(kind, m => m::start(c, id).await)
 }
@@ -148,6 +144,8 @@ pub struct DatabaseStore {
     pub id: String,
     /// `api.<db>.one` (`None` mentres carga).
     pub data: Option<Database>,
+    /// A mesma resposta en JSON (a pestana Advanced le os campos por nome).
+    pub raw: Option<Value>,
     /// `api.settings.getIp`
     pub server_ip: String,
     /// O primeiro `one` fallou (Dokploy redirixe a `/dashboard/home`).
@@ -171,6 +169,7 @@ impl DatabaseStore {
                 kind,
                 id: id.to_string(),
                 data: None,
+                raw: None,
                 server_ip: String::new(),
                 failed: false,
             };
@@ -195,12 +194,15 @@ impl DatabaseStore {
     /// `utils.<db>.one.invalidate()` / `refetch()`.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         let (kind, id) = (self.kind, self.id.clone());
-        let request = api::call(cx, move |c| async move { one(&c, kind, &id).await });
+        let request = api::call(cx, move |c| async move { dokploy_api::routers::one_value(&c, kind, &id).await });
         cx.spawn(async move |this, cx| {
             let result = request.await;
             this.update(cx, |this, cx| {
-                match result {
-                    Ok(data) => this.data = Some(data),
+                match result.and_then(|raw| Ok((serde_json::from_value::<Database>(raw.clone())?, raw))) {
+                    Ok((data, raw)) => {
+                        this.data = Some(data);
+                        this.raw = Some(raw);
+                    }
                     Err(err) => {
                         eprintln!("dokploy-desk: {err:#}");
                         if this.data.is_none() {
