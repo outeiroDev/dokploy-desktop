@@ -9,6 +9,7 @@ pub mod compose;
 pub mod compose_template;
 pub mod database;
 pub mod deployment;
+pub mod dns_provider;
 pub mod destination;
 pub mod docker;
 pub mod domain;

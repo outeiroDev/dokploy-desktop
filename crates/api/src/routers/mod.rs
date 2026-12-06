@@ -9,6 +9,7 @@ pub mod bitbucket;
 pub mod cluster;
 pub mod compose;
 pub mod deployment;
+pub mod dns_provider;
 pub mod destination;
 pub mod docker;
 pub mod docker_disk_usage;
