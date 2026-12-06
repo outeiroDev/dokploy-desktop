@@ -1,12 +1,16 @@
 //! ≈ `components/dashboard/settings`
 
 pub mod action_dialog;
+pub mod ai_form;
 pub mod api;
 pub mod cluster;
 pub mod destination;
 pub mod dns;
 pub mod git;
 pub mod group_select;
+pub mod handle_ai;
+pub mod handle_ai_providers;
+pub mod logs_and_metrics;
 pub mod notifications;
 pub mod profile;
 pub mod servers;

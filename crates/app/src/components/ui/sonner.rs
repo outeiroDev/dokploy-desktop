@@ -20,6 +20,8 @@ pub enum Kind {
     Error,
     Warning,
     Info,
+    /// `toast.message` (sen icona)
+    Message,
 }
 
 /// Sonner pecha os avisos aos 4 s.
@@ -30,7 +32,7 @@ const DEFAULT_DURATION: Duration = Duration::from_secs(4);
 fn rich_colors(kind: Kind) -> (Hsla, Hsla, Hsla) {
     let c = |h: f32, s: f32, l: f32| hsla(h / 360., s / 100., l / 100., 1.);
     match kind {
-        Kind::Loading => (color::card(), color::border(), color::foreground()),
+        Kind::Loading | Kind::Message => (color::card(), color::border(), color::foreground()),
         Kind::Success => (c(150., 100., 6.), c(147., 100., 12.), c(150., 86., 65.)),
         Kind::Info => (c(215., 100., 6.), c(223., 43., 17.), c(216., 87., 65.)),
         Kind::Warning => (c(64., 100., 6.), c(60., 100., 9.), c(46., 87., 65.)),
@@ -126,6 +128,11 @@ pub fn error_with(title: impl Into<SharedString>, description: Option<SharedStri
     push(Kind::Error, title.into(), description, DEFAULT_DURATION, cx)
 }
 
+/// `toast.message(title)`
+pub fn message(title: impl Into<SharedString>, cx: &mut App) -> usize {
+    push(Kind::Message, title.into(), None, DEFAULT_DURATION, cx)
+}
+
 /// `toast.promise`: converte o aviso `loading` en éxito ou erro.
 pub fn resolve(id: usize, kind: Kind, title: impl Into<SharedString>, cx: &mut App) {
     let title = title.into();
@@ -167,11 +174,12 @@ impl Render for Toaster {
             .children(self.toasts.iter().map(|toast| {
                 // Iconas de `components/ui/sonner.tsx` (`icons={{ ... }}`).
                 let glyph = match toast.kind {
-                    Kind::Loading => Lucide::LoaderCircle,
-                    Kind::Success => Lucide::CircleCheck,
-                    Kind::Info => Lucide::Info,
-                    Kind::Warning => Lucide::TriangleAlert,
-                    Kind::Error => Lucide::OctagonX,
+                    Kind::Message => None,
+                    Kind::Loading => Some(Lucide::LoaderCircle),
+                    Kind::Success => Some(Lucide::CircleCheck),
+                    Kind::Info => Some(Lucide::Info),
+                    Kind::Warning => Some(Lucide::TriangleAlert),
+                    Kind::Error => Some(Lucide::OctagonX),
                 };
                 let (bg, border, text) = rich_colors(toast.kind);
                 let tint = if toast.kind == Kind::Loading { color::muted_foreground() } else { text };
@@ -187,7 +195,7 @@ impl Render for Toaster {
                     .shadow_lg()
                     .text_sm()
                     .text_color(text)
-                    .child(div().pt(px(2.)).child(icon(glyph).text_color(tint)))
+                    .when_some(glyph, |el, glyph| el.child(div().pt(px(2.)).child(icon(glyph).text_color(tint))))
                     .child(
                         div()
                             .flex()
