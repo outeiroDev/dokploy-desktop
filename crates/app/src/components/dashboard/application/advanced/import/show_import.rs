@@ -13,6 +13,7 @@ use gpui_kit::*;
 use crate::components::dashboard::application::advanced::form::{self, error_message};
 use crate::components::dashboard::application::advanced::{ServiceData, reload};
 use crate::components::shared::alert_block::{AlertType, alert_block};
+use crate::components::shared::skipped_domains_toast::warn_skipped_domains;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::card;
 use crate::components::ui::icon::{Lucide, icon};
@@ -92,10 +93,7 @@ impl ShowImport {
                 match result {
                     Ok(result) => {
                         sonner::success("Template imported successfully", None, cx);
-                        // `warnSkippedDomains`
-                        if !result.skipped_domains.is_empty() {
-                            sonner::error("Some template domains were not created", cx);
-                        }
+                        warn_skipped_domains(&result.skipped_domains, cx);
                         this.base64.update(cx, |s, cx| s.set_value("", window, cx));
                         reload(&this.service, cx);
                         window.close_dialog(cx);

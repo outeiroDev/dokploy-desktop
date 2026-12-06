@@ -99,13 +99,13 @@ impl WebDomain {
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = request.await;
-            this.update_in(cx, |this, window, cx| {
+            this.update(cx, |this, cx| {
                 this.pending = false;
                 match result {
                     Ok(conflicts) => {
                         web_server_settings::refetch(cx);
                         sonner::success("Domain Assigned", None, cx);
-                        show_certificate_conflicts_hint(&conflicts, window, cx);
+                        show_certificate_conflicts_hint(&conflicts, cx);
                     }
                     Err(_) => {
                         sonner::error("Error assigning the domain", cx);

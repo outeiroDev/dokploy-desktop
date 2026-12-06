@@ -12,6 +12,7 @@ use gpui_kit::*;
 use super::form::{self, FormSelect, HasServerChoice, ServerChoice};
 use crate::components::dashboard::projects::handle_project::OnSaved;
 use crate::components::shared::alert_block::{AlertType, alert_block};
+use crate::components::shared::skipped_domains_toast::warn_skipped_domains;
 use crate::components::ui::button::{Button, Variant};
 use crate::components::ui::icon::{Lucide, icon};
 use crate::components::ui::sonner;
@@ -434,10 +435,7 @@ fn import(request: ImportRequest, importing: Entity<bool>, window: &mut Window, 
                 match result {
                     Ok(skipped) => {
                         sonner::success("Compose imported successfully", None, cx);
-                        // `warnSkippedDomains`
-                        if !skipped.is_empty() {
-                            sonner::error("Some template domains were not created", cx);
-                        }
+                        warn_skipped_domains(&skipped, cx);
                         // Pecha a vista previa e o formulario.
                         window.close_dialog(cx);
                         window.close_dialog(cx);

@@ -18,6 +18,7 @@ use crate::components::ui::badge::{Variant as Badge, badge};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon, trash_2};
 use crate::components::ui::select::{SelectOption, select};
+use crate::components::ui::sonner;
 use crate::components::ui::table::{self, Column, TableState, Width};
 use crate::components::ui::card;
 use crate::components::ui::input;
@@ -130,12 +131,7 @@ impl ShowNetworks {
                     if notify {
                         match summary {
                             Ok(0) => dialog_action::success(window, cx, "All networks exist in Docker"),
-                            Ok(n) => dialog_action::error(
-                                window,
-                                cx,
-                                "Networks missing in Docker",
-                                format!("{n} network(s) exist in Dokploy but not in Docker."),
-                            ),
+                            Ok(n) => _ = sonner::warning(format!("{n} network(s) no longer exist in Docker"), None, cx),
                             Err(err) => dialog_action::error(window, cx, "Error verifying networks", err),
                         }
                     }

@@ -182,9 +182,8 @@ impl ImportProject {
                         (this.on_imported)(window, cx);
                         sonner::success(format!("Imported as \"{}\"", result.project_name), None, cx);
                         window.close_dialog(cx);
-                        // `toast.warning`
                         for warning in result.warnings {
-                            sonner::error(warning, cx);
+                            sonner::warning(warning, None, cx);
                         }
                     }
                     Err(err) => {

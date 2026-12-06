@@ -50,7 +50,7 @@ Ao portar quedaron varias versións dalgunhas pezas. En código novo usa estas:
 | Táboa                     | `components/ui/table.rs` (`Column`; `TableState`, `sortable_header`, `data_row` e `pagination` para orde e paxinación) |
 | Card                      | `components/ui/card.rs`                                                    |
 | Confirmación              | `components/shared/dialog_action.rs` (`confirm`, `confirm_destructive`)     |
-| Toast                     | `components/ui/sonner.rs` (`sonner::success`, `sonner::error`)             |
+| Toast                     | `components/ui/sonner.rs` (`sonner::success`, `error`, `warning`, `info`)   |
 | Carga de datos (query)    | `utils::api::call` + `utils::api::Remote<T>`; a páxina dun servizo comparte `application_query` / `compose_query` |
 | Diálogo                   | `window.open_dialog` de `gpui-kit`                                         |
 | Logs dunha subscription   | `components/shared/drawer_logs.rs` (`DrawerLogs`, `subscribe`, `open`)     |

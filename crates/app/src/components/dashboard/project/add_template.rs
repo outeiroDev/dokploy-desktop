@@ -16,6 +16,7 @@ use gpui_kit::*;
 use super::form::{self, FormSelect, HasServerChoice, ServerChoice};
 use crate::components::dashboard::projects::handle_project::OnSaved;
 use crate::components::shared::alert_block::{AlertType, alert_block};
+use crate::components::shared::skipped_domains_toast::warn_skipped_domains;
 use crate::components::ui::badge::{self, Variant as BadgeVariant};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
@@ -669,9 +670,7 @@ impl ConfirmTemplate {
                         // Pecha o catálogo (`setOpen(false)`).
                         window.close_dialog(cx);
                         on_created(window, cx);
-                        if !skipped.is_empty() {
-                            sonner::error("Some template domains were not created", cx);
-                        }
+                        warn_skipped_domains(&skipped, cx);
                     }
                     Err(_) => sonner::resolve(
                         toast,
