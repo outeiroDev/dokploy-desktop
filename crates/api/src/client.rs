@@ -111,6 +111,24 @@ impl Client {
         parse_trpc(&check(resp).await?)
     }
 
+    /// Como `trpc_query`, pero co `meta` de superjson (`{"values": {"from": ["Date"]}}`)
+    /// para os campos `z.date()`, que van no `json` como texto ISO.
+    pub async fn trpc_query_meta<I, T>(&self, procedure: &str, input: &I, meta: serde_json::Value) -> Result<T>
+    where
+        I: Serialize + ?Sized,
+        T: DeserializeOwned,
+    {
+        let input = serde_json::to_string(&superjson(input, meta)?)?;
+        let resp = self
+            .http
+            .get(format!("{}/api/trpc/{procedure}", self.base))
+            .header("x-api-key", &self.api_key)
+            .query(&[("input", input)])
+            .send()
+            .await?;
+        parse_trpc(&check(resp).await?)
+    }
+
     /// Mutation pola ruta nativa de tRPC (`POST /api/trpc/<proc>` con `{"json": input}`),
     /// para procedures que non están na API REST (p.ex. `forwardAuth.setPreviewEnabled`).
     pub async fn trpc_mutate<I, T>(&self, procedure: &str, input: &I) -> Result<T>
@@ -230,6 +248,16 @@ fn parse_trpc<T: DeserializeOwned>(body: &str) -> Result<T> {
     Ok(serde_json::from_value(data)?)
 }
 
+/// Envoltorio de superjson: `{"json": input, "meta": meta}` (sen `meta` se vai baleiro).
+fn superjson<I: Serialize + ?Sized>(input: &I, meta: serde_json::Value) -> Result<serde_json::Value> {
+    let mut body = serde_json::json!({ "json": serde_json::to_value(input)? });
+    let empty = meta.pointer("/values").and_then(|v| v.as_object()).is_none_or(|v| v.is_empty());
+    if !empty {
+        body["meta"] = meta;
+    }
+    Ok(body)
+}
+
 /// Moitas mutations responden co corpo baleiro: tratámolo como `null`.
 fn parse<T: DeserializeOwned>(body: &str) -> Result<T> {
     let body = if body.trim().is_empty() { "null" } else { body };
@@ -238,7 +266,16 @@ fn parse<T: DeserializeOwned>(body: &str) -> Result<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_trpc;
+    use super::{parse_trpc, superjson};
+
+    #[test]
+    fn superjson_meta_only_with_values() {
+        let v = superjson(&serde_json::json!({ "a": 1 }), serde_json::json!({ "values": {} })).unwrap();
+        assert_eq!(v, serde_json::json!({ "json": { "a": 1 } }));
+        let meta = serde_json::json!({ "values": { "from": ["Date"] } });
+        let v = superjson(&serde_json::json!({ "from": "x" }), meta.clone()).unwrap();
+        assert_eq!(v["meta"], meta);
+    }
 
     #[test]
     fn unwraps_superjson_envelope() {

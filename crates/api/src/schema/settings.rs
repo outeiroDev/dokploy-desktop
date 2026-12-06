@@ -65,6 +65,8 @@ impl TreeItem {
 pub struct WebServerSettings {
     #[serde(default)]
     pub remote_servers_only: bool,
+    #[serde(default, rename = "enforceSSO")]
+    pub enforce_sso: bool,
     #[serde(default)]
     pub server_ip: Option<String>,
     /// Dominio do panel.
