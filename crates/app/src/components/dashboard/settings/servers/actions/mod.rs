@@ -8,6 +8,8 @@ pub mod show_server_actions;
 pub mod show_storage_actions;
 pub mod show_traefik_actions;
 pub mod toggle_docker_cleanup;
+pub mod toggle_enforce_sso;
+pub mod toggle_remote_servers_only;
 
 use std::time::{Duration, Instant};
 
