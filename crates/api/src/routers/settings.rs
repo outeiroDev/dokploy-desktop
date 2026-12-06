@@ -287,3 +287,11 @@ pub async fn check_gpu_status(client: &Client, server_id: Option<&str>) -> Resul
 pub async fn setup_gpu(client: &Client, server_id: Option<&str>) -> Result<()> {
     mutate_drop(client, "settings.setupGPU", &server_input(server_id)).await
 }
+
+/// `settings.updateBuildsConcurrency` (só self-hosted).
+pub async fn update_builds_concurrency(client: &Client, builds_concurrency: u32) -> Result<()> {
+    client
+        .mutate::<_, Value>("settings.updateBuildsConcurrency", &json!({ "buildsConcurrency": builds_concurrency }))
+        .await
+        .map(drop)
+}

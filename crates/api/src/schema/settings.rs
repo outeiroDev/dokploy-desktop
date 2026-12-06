@@ -82,6 +82,9 @@ pub struct WebServerSettings {
     /// `metricsConfig` (o `SetupMonitoring` do servidor de Dokploy).
     #[serde(default)]
     pub metrics_config: Option<crate::schema::server::MetricsConfig>,
+    /// Builds simultáneos no servidor de Dokploy (`settings/deployments`).
+    #[serde(default)]
+    pub builds_concurrency: Option<u32>,
 }
 
 /// Porto adicional de Traefik (`settings.getTraefikPorts` / `updateTraefikPorts`).

@@ -123,3 +123,14 @@ pub async fn enable_docker_cleanup(client: &Client, server_id: &str) -> Result<b
 pub async fn all_for_permissions(client: &Client) -> Result<Vec<crate::schema::organization::ServerForPermissions>> {
     client.query("server.allForPermissions").await
 }
+
+/// `server.updateBuildsConcurrency`
+pub async fn update_builds_concurrency(client: &Client, server_id: &str, builds_concurrency: u32) -> Result<()> {
+    client
+        .mutate::<_, Value>(
+            "server.updateBuildsConcurrency",
+            &json!({ "serverId": server_id, "buildsConcurrency": builds_concurrency }),
+        )
+        .await
+        .map(drop)
+}
