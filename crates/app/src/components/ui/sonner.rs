@@ -16,6 +16,10 @@ pub enum Kind {
     Loading,
     Success,
     Error,
+    /// `toast.warning`
+    Warning,
+    /// `toast.message` (sen icona)
+    Message,
 }
 
 struct Toast {
@@ -75,6 +79,21 @@ pub fn error(title: impl Into<SharedString>, cx: &mut App) -> usize {
     push(Kind::Error, title.into(), None, cx)
 }
 
+/// `toast.error(title, { description })`
+pub fn error_with(title: impl Into<SharedString>, description: impl Into<SharedString>, cx: &mut App) -> usize {
+    push(Kind::Error, title.into(), Some(description.into()), cx)
+}
+
+/// `toast.warning(title, { description })`
+pub fn warning(title: impl Into<SharedString>, description: Option<SharedString>, cx: &mut App) -> usize {
+    push(Kind::Warning, title.into(), description, cx)
+}
+
+/// `toast.message(title)`
+pub fn message(title: impl Into<SharedString>, cx: &mut App) -> usize {
+    push(Kind::Message, title.into(), None, cx)
+}
+
 /// `toast.promise`: converte o aviso `loading` en éxito ou erro.
 pub fn resolve(id: usize, kind: Kind, title: impl Into<SharedString>, cx: &mut App) {
     let title = title.into();
@@ -116,9 +135,11 @@ impl Render for Toaster {
             .w(px(356.))
             .children(self.toasts.iter().map(|toast| {
                 let (glyph, tint) = match toast.kind {
-                    Kind::Loading => (Lucide::LoaderCircle, color::muted_foreground()),
-                    Kind::Success => (Lucide::CircleCheck, color::foreground()),
-                    Kind::Error => (Lucide::CircleX, color::foreground()),
+                    Kind::Loading => (Some(Lucide::LoaderCircle), color::muted_foreground()),
+                    Kind::Success => (Some(Lucide::CircleCheck), color::foreground()),
+                    Kind::Error => (Some(Lucide::CircleX), color::foreground()),
+                    Kind::Warning => (Some(Lucide::TriangleAlert), color::foreground()),
+                    Kind::Message => (None, color::foreground()),
                 };
                 div()
                     .flex()
@@ -132,7 +153,7 @@ impl Render for Toaster {
                     .shadow_lg()
                     .text_sm()
                     .text_color(color::foreground())
-                    .child(div().pt(px(2.)).child(icon(glyph).text_color(tint)))
+                    .when_some(glyph, |el, glyph| el.child(div().pt(px(2.)).child(icon(glyph).text_color(tint))))
                     .child(
                         div()
                             .flex()
