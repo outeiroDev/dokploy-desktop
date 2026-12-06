@@ -5,11 +5,11 @@ pub mod show;
 use gpui_kit::*;
 use serde_json::Value;
 
+use crate::components::dashboard::application::advanced;
 use crate::router::Route;
-use crate::utils::api;
 
 /// Monta a pestana para o servizo da ruta (`Route::Service { kind, service_id, .. }`).
-/// Le `appName` e `serverId` con `<router>.one` (vale para calquera tipo de servizo).
+/// Le `appName` e `serverId` da query `<router>.one` compartida (vale para calquera tipo de servizo).
 pub fn tab(route: &Route, window: &mut Window, cx: &mut App) -> AnyView {
     let Route::Service { kind, service_id, .. } = route else {
         unreachable!("pestana de servizo")
@@ -17,12 +17,9 @@ pub fn tab(route: &Route, window: &mut Window, cx: &mut App) -> AnyView {
     let (kind, id) = (*kind, service_id.clone());
     cx.new(|cx| {
         let loader = LogsTab { view: None };
-        let request = api::call(cx, move |c| async move {
-            let data = dokploy_api::routers::one_value(&c, kind, &id).await?;
-            Ok((data, id))
-        });
+        let request = advanced::one_value(kind, &id, cx);
         cx.spawn_in(window, async move |this, cx| {
-            if let Ok((data, id)) = request.await {
+            if let Ok(data) = request.await {
                 let field = |k: &str| data.get(k).and_then(Value::as_str).map(str::to_string);
                 let (app_name, server_id) = (field("appName").unwrap_or_default(), field("serverId"));
                 this.update_in(cx, |this: &mut LogsTab, window, cx| {

@@ -9,13 +9,14 @@
 pub mod free;
 pub mod paid;
 
-use dokploy_api::routers::{self as routers, settings};
+use dokploy_api::routers::settings;
 use dokploy_api::schema::ServiceKind;
 use dokploy_api::schema::service::ServiceOne;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::Value;
 
+use crate::components::dashboard::application::advanced;
 use crate::components::ui::icon::{Lucide, icon};
 use crate::globals::{color, radius};
 use crate::router::Route;
@@ -67,8 +68,7 @@ fn metrics_endpoint(service: &ServiceOne) -> (String, String) {
 
 impl MonitoringTab {
     fn new(kind: ServiceKind, id: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let service_id = id.clone();
-        let one = api::call(cx, move |c| async move { routers::one(&c, kind, &service_id).await });
+        let one = advanced::one(kind, &id, cx);
         let is_cloud = api::call(cx, |c| async move { settings::is_cloud(&c).await });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(service) = one.await else { return };

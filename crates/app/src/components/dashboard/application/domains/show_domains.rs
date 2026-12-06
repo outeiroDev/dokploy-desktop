@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use dokploy_api::routers::{self as routers, domain, settings};
+use dokploy_api::routers::{domain, settings};
 use dokploy_api::schema::ServiceKind;
 use dokploy_api::schema::domain::Domain;
 use dokploy_api::schema::service::ServiceOne;
@@ -16,6 +16,7 @@ use gpui_kit::*;
 
 use super::columns::{self, Column, LONG, SHORT, icon_badge, locale_date, validation_badge};
 use super::compose_services::api_message;
+use crate::components::dashboard::application::advanced;
 use super::dns_helper_modal::{DnsDomain, dns_helper_button};
 use super::handle_domain::{self, DomainType, Target};
 use super::handle_forward_auth::forward_auth_button;
@@ -92,8 +93,7 @@ impl ShowDomains {
             _ => ViewMode::Grid,
         };
 
-        let service_id = id.clone();
-        let one = api::call(cx, move |c| async move { routers::one(&c, kind, &service_id).await });
+        let one = advanced::one(kind, &id, cx);
         cx.spawn(async move |this, cx| {
             if let Ok(service) = one.await {
                 this.update(cx, |this, cx| {

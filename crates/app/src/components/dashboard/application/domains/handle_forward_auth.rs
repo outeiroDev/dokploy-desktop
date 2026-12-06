@@ -2,13 +2,13 @@
 //! (forward auth) e as listas de acceso da aplicación. Só con licenza enterprise válida.
 
 use dokploy_api::routers::proprietary::forward_auth;
-use dokploy_api::routers::{self as api_routers};
 use dokploy_api::schema::ServiceKind;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::input::{Textarea, TextareaState};
 use gpui_kit::*;
 
 use super::compose_services::api_message;
+use crate::components::dashboard::application::advanced;
 use crate::components::shared::alert_block::{AlertType, alert_block};
 use crate::components::ui::button::{Button, Size, Variant};
 use crate::components::ui::icon::{Lucide, icon};
@@ -119,7 +119,7 @@ impl HandleForwardAuth {
     /// `api.application.one`: as listas actuais enchen o formulario.
     fn load_application(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let id = self.application_id.clone();
-        let request = api::call(cx, move |c| async move { api_routers::one(&c, ServiceKind::Application, &id).await });
+        let request = advanced::one(ServiceKind::Application, &id, cx);
         cx.spawn_in(window, async move |this, cx| {
             let Ok(app) = request.await else { return };
             this.update_in(cx, |this, window, cx| {
